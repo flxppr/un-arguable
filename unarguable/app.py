@@ -1,0 +1,178 @@
+"""Puts it together: audio and Claude on their own threads, the island and tray on Qt's."""
+
+from __future__ import annotations
+
+import logging
+import signal
+import sys
+import threading
+
+from PySide6.QtCore import QObject, QTimer, Signal
+from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QPainter, QPixmap, Qt
+from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
+
+from .audio import App, Mic, Source
+from .claude import Claude, ClaudeError
+from .coach import Coach
+from .hotkeys import Hotkeys
+from .island import Island
+from .prompt import MODES, SYSTEM
+from .settings import Settings
+from .transcript import THEM, YOU
+
+log = logging.getLogger(__name__)
+
+
+class Bridge(QObject):
+    """Carries events from other threads to Qt's."""
+    event = Signal(str, object)
+
+
+class Ears:
+    """Every source with its own listener, sharing one recognizer. Loading takes a few seconds."""
+
+    def __init__(self, settings: Settings, coach: Coach):
+        self.settings, self.coach = settings, coach
+        self.sources: list[tuple[str, Source, object]] = []
+
+    def start(self) -> None:
+        from .transcribe import Listener, Recognizer
+
+        recognize = Recognizer()
+
+        def add(who, make):
+            listener = Listener(recognize, lambda text: self._heard(who, text))
+            source = make(lambda block: None if self.coach.paused else listener.feed(block))
+            self.sources.append((who, source.start(), listener))
+
+        add(YOU, lambda feed: Mic(feed, self.settings.mic))
+        for exe in self.settings.apps:
+            add(THEM, lambda feed, exe=exe: App(feed, exe))
+
+    def _heard(self, who: str, text: str) -> None:
+        log.debug("%s: %s", who, text)
+        self.coach.hear(who, text)
+
+    def level(self, who: str) -> int:
+        """0 not connected, 1 listening, 2 talking."""
+        return max((2 if s.connected and heard.talking else int(s.connected)
+                    for w, s, heard in list(self.sources) if w == who), default=0)
+
+    def stop(self) -> None:
+        for _, source, _ in self.sources:
+            source.stop()
+
+
+def tray_icon() -> QIcon:
+    pix = QPixmap(64, 64)
+    pix.fill(Qt.GlobalColor.transparent)
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QColor(255, 255, 255, 90))
+    p.setBrush(QColor(0, 0, 0))
+    p.drawRoundedRect(2, 18, 60, 28, 14, 14)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(QColor(255, 255, 255))
+    p.drawEllipse(14, 27, 10, 10)
+    p.drawEllipse(40, 27, 10, 10)
+    p.end()
+    return QIcon(pix)
+
+
+class Window(QObject):
+    """The island and the tray menu, driven by the coach's events."""
+
+    def __init__(self, settings: Settings, coach: Coach, bridge: Bridge, ears: Ears | None):
+        super().__init__()
+        self.settings, self.coach, self.ears = settings, coach, ears
+        self.island = Island(settings.seconds)
+        self.island.place()
+        self.island.show()
+        bridge.event.connect(self.on_event)
+        self.tray = QSystemTrayIcon(tray_icon(), self)
+        self.tray.setToolTip("Un-arguable")
+        self.menu = QMenu()
+        self.pause_action = QAction("Pause", self.menu, checkable=True, triggered=coach.toggle_pause)
+        self.menu.addAction(self.pause_action)
+        self.menu.addSeparator()
+        group = QActionGroup(self.menu)
+        self.mode_actions = {}
+        for mode in MODES:
+            action = QAction(mode.capitalize(), group, checkable=True, checked=mode == coach.mode)
+            action.triggered.connect(lambda _=False, m=mode: coach.set_mode(m))
+            self.menu.addAction(action)
+            self.mode_actions[mode] = action
+        self.menu.addSeparator()
+        self.menu.addAction("Quit", QApplication.quit)
+        self.tray.setContextMenu(self.menu)
+        self.tray.show()
+        self.levels = QTimer(self, interval=100)
+        self.levels.timeout.connect(self.show_levels)
+        self.levels.start()
+
+    def on_event(self, kind: str, value: object) -> None:
+        island = self.island
+        if kind == "thinking":
+            island.set_thinking(True)
+        elif kind == "help":
+            island.show_help(value)
+        elif kind == "quiet":
+            island.set_thinking(False)
+        elif kind == "error":
+            island.show_note(value, 5000)
+        elif kind == "note":
+            island.show_note(value)
+        elif kind == "paused":
+            island.set_paused(value)
+            self.pause_action.setChecked(value)
+        elif kind == "mode":
+            island.show_note(f"{value.capitalize()} mode", 1500)
+            self.mode_actions[value].setChecked(True)
+            self.settings.mode = value
+            self.settings.save()
+
+    def show_levels(self) -> None:
+        if self.ears:
+            self.island.set_levels(self.ears.level(YOU), self.ears.level(THEM))
+
+
+def run(settings: Settings, claude=None, listen: bool = True, script=None) -> int:
+    """Run until Quit. `script(coach)` runs on its own thread, for the demo."""
+    qt = QApplication(sys.argv[:1])
+    qt.setQuitOnLastWindowClosed(False)
+    bridge = Bridge()
+    claude = claude or Claude(SYSTEM, settings.model)
+    coach = Coach(claude, bridge.event.emit, settings.mode, settings.per_hour).start()
+    ears = Ears(settings, coach) if listen else None
+    window = Window(settings, coach, bridge, ears)
+    keys = Hotkeys({settings.key_help: coach.help_now, settings.key_pause: coach.toggle_pause,
+                    settings.key_mode: coach.next_mode}).start()
+    for combo in keys.taken:
+        log.warning("%s is taken by another program; change it in settings.json", combo)
+
+    def prepare() -> None:
+        try:
+            claude.warm()
+            if ears:
+                bridge.event.emit("note", "Getting ready")
+                ears.start()
+                bridge.event.emit("note", "Listening")
+        except ClaudeError as e:
+            bridge.event.emit("error", str(e))
+        except Exception as e:
+            log.exception("couldn't start listening")
+            bridge.event.emit("error", f"Can't listen: {e}"[:70])
+
+    threading.Thread(target=prepare, name="prepare", daemon=True).start()
+    if script:
+        threading.Thread(target=script, args=(coach,), name="script", daemon=True).start()
+    signal.signal(signal.SIGINT, lambda *_: qt.quit())   # window.levels keeps Python awake to see it
+    code = qt.exec()
+    window.tray.hide()
+    keys.stop()
+    if ears:
+        ears.stop()
+    coach.close()
+    if hasattr(claude, "close"):
+        claude.close()
+    return code
