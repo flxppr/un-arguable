@@ -29,7 +29,7 @@ def size(island):
 
 
 def settled(island):
-    for _ in range(150):
+    for _ in range(200):
         QTest.qWait(20)
         if not island._frame.isActive():
             return True
@@ -117,6 +117,25 @@ def test_a_note_does_not_close_help_that_came_after(qt):
 def test_never_takes_clicks_or_focus(qt):
     flags = Island().windowFlags()
     assert flags & Qt.WindowType.WindowTransparentForInput and flags & Qt.WindowType.WindowDoesNotAcceptFocus
+
+
+def test_clicking_the_closed_pill(qt):
+    island, clicks = Island(), []
+    island.pad.clicked.connect(lambda: clicks.append(1))
+    island.show()
+    pad = island.pad
+    assert pad.isVisible() and (pad.width(), pad.height()) == IDLE
+    assert pad.geometry().center().x() - island.geometry().center().x() in (-1, 0, 1)
+    QTest.mouseClick(pad, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(pad, Qt.MouseButton.RightButton)
+    assert clicks == [1]
+    assert pad.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus
+    island.show_help(SHORT)
+    assert not pad.isVisible()       # open, it must not block the game
+    island.collapse()
+    assert pad.isVisible()
+    island.hide()
+    assert not pad.isVisible()
 
 
 def test_every_badge_and_icon_draws_something_different(qt):

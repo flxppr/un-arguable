@@ -81,6 +81,7 @@ class Window(QObject):
         self.settings, self.coach, self.ears = settings, coach, ears
         self.island = Island(settings.seconds, coach.mode)
         self.island.place()
+        self.island.pad.clicked.connect(coach.next_mode)
         self.island.show()
         bridge.event.connect(self.on_event)
         self.tray = QSystemTrayIcon(icon.qicon(), self)

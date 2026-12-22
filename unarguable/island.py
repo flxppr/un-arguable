@@ -2,7 +2,8 @@
 
 The window never takes focus or clicks. It keeps one size and only the black
 shape inside it moves, on springs, which is smoother than resizing a window.
-It redraws only while something is moving.
+It redraws only while something is moving. Clicks on the closed pill are taken
+by a second, invisible window exactly its size, so nothing around it is blocked.
 """
 
 from __future__ import annotations
@@ -12,7 +13,7 @@ import sys
 import time
 from dataclasses import dataclass
 
-from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
+from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QGuiApplication, QPainter
 from PySide6.QtWidgets import QWidget
 
@@ -57,6 +58,27 @@ class Row:
     height: float = 0
 
 
+class Pad(QWidget):
+    """What gets clicked. It's a window with nothing to see in it that never takes focus from the game."""
+
+    clicked = Signal()
+
+    def __init__(self):
+        super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
+                         | Qt.WindowType.Tool | Qt.WindowType.WindowDoesNotAcceptFocus)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+
+    def paintEvent(self, _event) -> None:
+        p = QPainter(self)   # Windows sends clicks through anything fully transparent, so not quite
+        p.fillPath(art.outline(QRectF(self.rect()), self.height() / 2), QColor(0, 0, 0, 1))
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+
+
 class Island(QWidget):
     def __init__(self, seconds: float = 14, mode: str = "facts"):
         super().__init__(None, Qt.WindowType.FramelessWindowHint | Qt.WindowType.WindowStaysOnTopHint
@@ -77,6 +99,7 @@ class Island(QWidget):
         self._born: dict[str, float] = {}          # when each row, or the pill's content, appeared
         self._sparks: list[sparkles.Spark] = []
         self._lit, self._lit_for = 0.0, ""          # when the sparkles started, and for which line
+        self.pad = Pad()
         self._last = time.monotonic()
         self._frame = QTimer(self, interval=16, timerType=Qt.TimerType.PreciseTimer)
         self._frame.timeout.connect(self._tick)
@@ -193,9 +216,24 @@ class Island(QWidget):
     # motion -------------------------------------------------------------------------
     def _wake(self) -> None:
         self._w.target, self._h.target = self.target()
+        self._place_pad()
         if not self._frame.isActive():
             self._last = time.monotonic()
             self._frame.start()
+
+    def _place_pad(self) -> None:
+        """Over the closed pill. An open island isn't clickable: it's in front of the game."""
+        w, h = (round(v) for v in self.target())
+        self.pad.setGeometry(self.x() + (WIDTH - w) // 2, self.y() + TOP, w, h)
+        self.pad.setVisible(self.isVisible() and not self.rows)
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._place_pad()
+
+    def hideEvent(self, event) -> None:
+        super().hideEvent(event)
+        self.pad.hide()
 
     def _tick(self) -> None:
         now = time.monotonic()
@@ -284,6 +322,7 @@ class Island(QWidget):
 
     def _stay_on_top(self) -> None:
         if sys.platform == "win32" and self.isVisible() and QGuiApplication.platformName() == "windows":
-            # HWND_TOPMOST; keep size and place, don't activate
-            ctypes.windll.user32.SetWindowPos(ctypes.c_void_p(int(self.winId())), ctypes.c_void_p(-1),
-                                              0, 0, 0, 0, 0x1 | 0x2 | 0x10)
+            for window in (self, self.pad):
+                # HWND_TOPMOST; keep size and place, don't activate
+                ctypes.windll.user32.SetWindowPos(ctypes.c_void_p(int(window.winId())), ctypes.c_void_p(-1),
+                                                  0, 0, 0, 0, 0x1 | 0x2 | 0x10)
