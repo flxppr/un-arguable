@@ -11,7 +11,7 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from . import icon
+from . import icon, models
 from .audio import App, Mic, Source
 from .claude import Claude, ClaudeError
 from .coach import Coach
@@ -35,10 +35,13 @@ class Ears:
     def __init__(self, settings: Settings, coach: Coach):
         self.settings, self.coach = settings, coach
         self.sources: list[tuple[str, Source, object]] = []
+        self.tell = log.info     # hears about the first start's download
 
     def start(self) -> None:
         from .transcribe import Listener, Recognizer
 
+        for name in models.MODELS:
+            models.ensure(name, tell=self.tell)
         recognize = Recognizer()
 
         def add(who, make):
@@ -112,6 +115,8 @@ class Window(QObject):
             island.show_note(value, 5000)
         elif kind == "note":
             island.show_note(value)
+        elif kind == "progress":
+            island.show_note(value, 120_000)   # until the next one
         elif kind == "paused":
             island.set_paused(value)
             self.pause_action.setChecked(value)
@@ -143,7 +148,8 @@ def run(settings: Settings, claude=None, ears=None, script=None) -> int:
     def prepare() -> None:
         try:
             claude.warm()
-            bridge.event.emit("note", "Getting ready")
+            bridge.event.emit("progress", "Getting ready")
+            ears.tell = lambda text: bridge.event.emit("progress", text)
             ears.start()
             bridge.event.emit("note", "Listening")
         except ClaudeError as e:

@@ -12,6 +12,7 @@ import shutil
 import tarfile
 import urllib.request
 from pathlib import Path
+from typing import Callable
 
 log = logging.getLogger(__name__)
 
@@ -29,8 +30,9 @@ def present(root: Path | None = None) -> bool:
     return all((root / local).exists() for _, local, _ in MODELS.values())
 
 
-def ensure(name: str, root: Path | None = None, base: str = BASE) -> Path:
-    """Path of a model, downloading and unpacking it the first time."""
+def ensure(name: str, root: Path | None = None, base: str = BASE,
+           tell: Callable[[str], None] = log.info) -> Path:
+    """Path of a model, downloading and unpacking it the first time. `tell` hears how far it is."""
     file, local, sha256 = MODELS[name]
     root = root or HOME / "models"
     root.mkdir(parents=True, exist_ok=True)
@@ -38,16 +40,21 @@ def ensure(name: str, root: Path | None = None, base: str = BASE) -> Path:
     if target.exists():
         return target
     tmp, unpack = root / (file + ".part"), root / (local + ".unpack")
-    log.info("downloading %s (once)", file)
-    digest = hashlib.sha256()
+    digest, done, told = hashlib.sha256(), 0, -1
     try:
         with urllib.request.urlopen(base + file, timeout=60) as resp, open(tmp, "wb") as out:
+            total = int(resp.headers.get("Content-Length") or 0)
             while chunk := resp.read(1 << 20):
                 out.write(chunk)
                 digest.update(chunk)
+                done += len(chunk)
+                if total and (percent := done * 100 // total) != told:
+                    told = percent
+                    tell(f"Getting the speech model: {percent}%")
         if digest.hexdigest() != sha256:
             raise RuntimeError(f"{file} isn't the file this version expects (SHA-256 {digest.hexdigest()})")
         if file.endswith(".tar.bz2"):
+            tell("Unpacking the speech model")
             # unpack beside the target and move it in place, so a stopped unpack
             # never looks like a finished model
             shutil.rmtree(unpack, ignore_errors=True)
