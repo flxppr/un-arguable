@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from .ratings import ORDER, Rating, find
@@ -82,6 +83,11 @@ def build(lines: list[Line], mode: str = "facts", said: list[str] = (), asked: b
     return "\n".join(out)
 
 
+def spoken(text: str) -> str:
+    """Nobody says a dash out loud."""
+    return re.sub(r"\s*[\u2014\u2013]\s*|\s+-{1,2}\s+", ", ", text)
+
+
 def unquote(text: str) -> str:
     """Drop quotes around the whole text, but keep the ones inside it."""
     if len(text) > 1 and text[0] in '"“' and text[-1] in '"”' and not set(text[1:-1]) & set('"“”'):
@@ -114,7 +120,7 @@ def read(answer: str, done: bool = True) -> Help | None:
             if rating := rating or find(value):
                 claims[key] = Verdict(rating, unquote(rest.strip()))
         elif key == "SAY" and len(replies) < REPLIES:
-            text = unquote((rest if rating else value).strip())
+            text = spoken(unquote((rest if rating else value).strip()))
             if text:
                 replies.append(Reply(rating or find("Good"), text))
     if not replies and (done or not claims):

@@ -53,6 +53,11 @@ def test_keeps_quotes_inside_a_line():
     assert read('SAY: BEST | "Everyone knows" isn\'t evidence.').replies[0].text == '"Everyone knows" isn\'t evidence.'
 
 
+def test_nobody_says_a_dash():
+    h = read("SAY: BEST | yeah \u2014 that's a well-known one\nSAY: GOOD | nope - try again")
+    assert [r.text for r in h.replies] == ["yeah, that's a well-known one", "nope, try again"]
+
+
 def test_claude_is_told_about_every_rating():
     assert all(name.upper() in SYSTEM for name in RATINGS)
     assert find("blunder") is RATINGS["Blunder"] and find("epic") is None
