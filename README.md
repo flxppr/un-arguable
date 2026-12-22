@@ -2,16 +2,34 @@
 
 It listens to your voice chat while you play. When a debate starts, a small black island at the top of the screen opens with something to say back.
 
-![The island: idle, thinking, paused, a comeback, and a warning that they have a point](docs/island.png)
+![The island: closed, with a live waveform, thinking, and open with rated claims and comebacks](docs/island.png)
 
 ## What it does
 
 - **Hears both sides separately.** Your microphone is *you*; Discord and the game are *them*. It captures those programs only, so music and videos stay out.
 - **Stays quiet until there's a debate.** Simple rules on this PC look for one, and Claude only gets asked when there might be.
-- **Gives you one line to say**, plus the hole in their argument and a fact if there's a solid one.
+- **Rates what was just said, like a chess review.** They claimed something false? That's a Mistake, or a Blunder if it's really bad. You get rated too.
+- **Gives you up to three comebacks, best first**, each with its own rating, and a fact if there's a solid one.
 - **Tells you when you're wrong.** If they're the one who's right, the island says "They have a point here" in amber and gives you a graceful way out.
 - **Three styles:** facts, calm and roast.
 - **Never gets in the way.** Clicks go through it and it never takes focus from the game.
+
+## The ratings
+
+![Brilliant, Best, Great, Good, Book, Inaccuracy, Mistake, Blunder](docs/ratings.png)
+
+| | For something said | For a comeback |
+|---|---|---|
+| **Brilliant** `!!` | True, and it ends the debate | A line people would clip. Rare. |
+| **Best** ★ | | The one to say |
+| **Great** `!` | True and strong | Lands well |
+| **Good** ✓ | True or fair | Works |
+| **Book** | An opinion, or can't be checked | |
+| **Inaccuracy** `?!` | Exaggerated or half true | |
+| **Mistake** `?` | False | |
+| **Blunder** `??` | Badly false, or sinks their own argument | |
+
+Claude is the judge, so the ratings can be wrong too.
 
 ## What you need
 
@@ -43,7 +61,7 @@ py -3.12 -m venv .venv
 | Ctrl+Alt+P | Pause: hears nothing and forgets what it heard |
 | Ctrl+Alt+M | Next style |
 
-The two dots are you (left) and them (right): hollow is not connected, dim is listening, bright is talking. Pause, styles and Quit are also in the tray icon.
+The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
 
 ## Settings
 
