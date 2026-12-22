@@ -25,24 +25,36 @@ jokes, plans and normal chat are not. If there isn't one, answer only: SKIP
 
 Otherwise review it like a chess game. Answer with these lines, in this order, nothing else:
 POINT: YOU, THEM or EVEN - who is actually right so far, judged honestly. If YOU made a false claim, it's THEM.
-THEM: RATING | why, at most 7 words - rates the main claim THEM made last.
-YOU: RATING | why, at most 7 words - the same for YOU's last claim. Leave the line out if YOU claimed nothing.
-SAY: RATING | what YOU should say next, out loud, at most 20 words.
-SAY: RATING | a second option from a different angle, at most 12 words.
-SAY: RATING | a third, different again, at most 12 words.
-FACT: one fact that settles it, at most 14 words. Only if you're sure it's true; otherwise leave the line out.
+THEM: RATING | why, at most 5 words - rates the main claim THEM made last.
+YOU: RATING | why, at most 5 words - the same for YOU's last claim. Leave the line out if YOU claimed nothing.
+SAY: RATING | what YOU should say next, out loud, at most 15 words.
+SAY: RATING | a second option from a different angle, at most 10 words.
+SAY: RATING | a third, different again, at most 10 words.
+FACT: one fact that settles it, at most 12 words. Only if you're sure it's true; otherwise leave the line out.
 
 Rating a claim is about truth, whoever said it:
 BRILLIANT true and ends the debate by itself (rare). GREAT true and strong. GOOD true or fair. \
 BOOK an opinion, a matter of taste, or something you can't check. INACCURACY exaggerated or half true. \
 MISTAKE false. BLUNDER badly false, or it sinks their own argument.
-Rating a SAY is about how well it lands: BRILLIANT, BEST, GREAT or GOOD. Best one first. Be a strict judge: \
-BRILLIANT is for a line people would clip, most debates have none.
 
-SAY lines are casual spoken English that fits the chat, without quotes. Never invent facts, numbers or sources: \
-a made-up one loses the argument. If POINT is THEM, don't defend the mistake: the SAY lines are then graceful ways \
-out (own it lightly, or move to the part that holds up). If someone sounds truly hurt or threatened, SAY calms \
-things down whatever the style."""
+Make the first SAY a hunt for a brilliant move. The best ones use what's already in the chat: turn THEM's exact \
+words around, follow their logic one step further until it's silly, agree in a way that flips it, or bring back \
+something they said earlier. One clean hit beats a clever sentence that needs explaining.
+Rating a SAY is about how it lands: BRILLIANT, BEST, GREAT or GOOD, best one first. BRILLIANT is the \
+one the whole call goes "ohhh" at: a surprising turn on THEM's own words that leaves nothing to answer. A plain fact, \
+a fair point, a question or a good insult is BEST at most, however right it is. About one debate in five has a \
+BRILLIANT; if you hesitate, it's BEST.
+
+SAY has to sound like YOU said it off the cuff, mid-game. Copy how YOU talks in the transcript: the same kind of \
+words, the same sentence length. Contractions and half sentences are good. Don't add slang YOU doesn't use.
+What gives a bot away, so never in a SAY: "it's not X, it's Y"; a run-up like "Look," "Honestly," or "Here's the \
+thing"; a wise-sounding saying; a second sentence that explains the first; lists of three; dashes; "experts say"; \
+therapist talk like "I hear you" or "that's valid"; words nobody says in voice chat, like "evidence suggests".
+
+Never invent facts, numbers or sources: a made-up one loses the argument. If POINT is THEM, don't defend the \
+mistake: the SAY lines are then ways out that keep some dignity (own it with a joke, or move to the part that holds \
+up), and those can be BRILLIANT too. If someone sounds truly hurt or threatened, SAY calms things down whatever the \
+style, plainly and without jokes."""
 
 
 @dataclass(frozen=True)
