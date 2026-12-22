@@ -17,7 +17,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QGuiApplication, QPainter
 from PySide6.QtWidgets import QWidget
 
-from . import art, sparkles
+from . import art, confetti, sparkles
 from .prompt import Help, Verdict
 from .ratings import Rating
 from .spring import Spring
@@ -99,6 +99,7 @@ class Island(QWidget):
         self._born: dict[str, float] = {}          # when each row, or the pill's content, appeared
         self._sparks: list[sparkles.Spark] = []
         self._lit, self._lit_for = 0.0, ""          # when the sparkles started, and for which line
+        self._thrown: list[tuple[float, list[confetti.Piece]]] = []   # when, and the confetti
         self.pad = Pad()
         self._last = time.monotonic()
         self._frame = QTimer(self, interval=16, timerType=Qt.TimerType.PreciseTimer)
@@ -144,7 +145,14 @@ class Island(QWidget):
         self._wake()
 
     def set_mode(self, mode: str) -> None:
+        """Change the style, with confetti and a little squeeze of the pill."""
         self.mode = mode
+        w, h = self._w.value, self._h.value
+        self._thrown = self._thrown[-3:]   # someone clicking like mad
+        self._thrown.append((time.monotonic(), confetti.burst(QRectF((WIDTH - w) / 2, TOP, w, h),
+                                                              art.MODE_COLORS[mode])))
+        self._w.speed += 420
+        self._h.speed += 90
         self._wake()
 
     def set_sound(self, connected: bool, you: float, them: float) -> None:
@@ -246,8 +254,9 @@ class Island(QWidget):
                 self._shown[who] = 0.0
         if self._sparks and now - self._lit > sparkles.LASTS:
             self._sparks = []
+        self._thrown = [(at, pieces) for at, pieces in self._thrown if now - at < confetti.LASTS]
         fading = any(now - born < 0.6 for born in self._born.values())
-        if not (moving or fading or self.thinking or self._sparks or any(self._shown.values())):
+        if not (moving or fading or self.thinking or self._sparks or self._thrown or any(self._shown.values())):
             self._frame.stop()
         self.update()
 
@@ -263,6 +272,8 @@ class Island(QWidget):
         w, h = self._w.value, self._h.value
         shape = QRectF((WIDTH - w) / 2, TOP, w, h)
         path = art.outline(shape, min(30.0, h / 2))
+        for at, pieces in self._thrown:   # from behind the pill
+            confetti.draw(p, pieces, now - at)
         p.fillPath(path, BLACK)
         if self._sparks:   # over the island and past its edges, but behind the words
             sparkles.draw(p, self._sparks, now - self._lit)

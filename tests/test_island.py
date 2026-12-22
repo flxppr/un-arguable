@@ -138,6 +138,16 @@ def test_clicking_the_closed_pill(qt):
     assert not pad.isVisible()
 
 
+def test_changing_the_style_throws_confetti_that_ends(qt):
+    island = Island()
+    for mode in ("calm", "roast", "larp", "facts", "calm", "roast"):   # clicking like mad
+        island.set_mode(mode)
+    assert len(island._thrown) == 4
+    colors = {piece.color.name() for piece in island._thrown[-1][1]}
+    assert art.MODE_COLORS["roast"].name() in colors and art.MODE_COLORS["calm"].name() not in colors
+    assert settled(island) and not island._thrown
+
+
 def test_every_badge_and_icon_draws_something_different(qt):
     seen = set()
     for draw in ([lambda p, r=r: art.badge(p, QRectF(2, 2, 28, 28), r) for r in RATINGS.values()]
