@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 
-from . import models
+from . import models, single
 from .claude import Claude, ClaudeError, NO_WINDOW, clean_env, find
 from .procs import root_pid
 from .prompt import MODES, SYSTEM, build, read
@@ -164,6 +164,9 @@ def main(argv: list[str] | None = None) -> int:
         return check(settings)
     if args.command == "try":
         return try_it(settings, args.lines)
+    if not single.first_copy():
+        single.say_already_running()
+        return 1
     from .app import run   # Qt only when there's a window
 
     if args.command == "demo":
