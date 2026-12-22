@@ -13,7 +13,7 @@ from unarguable.island import IDLE, OPEN_WIDTH, TALKING, TALLEST, Island  # noqa
 from unarguable.prompt import MODES, Help, Reply, Verdict  # noqa: E402
 from unarguable.ratings import RATINGS  # noqa: E402
 
-BEST, BLUNDER = RATINGS["Best"], RATINGS["Blunder"]
+BEST, BLUNDER, BRILLIANT = RATINGS["Best"], RATINGS["Blunder"], RATINGS["Brilliant"]
 SHORT = Help((Reply(BEST, "Nah, that's a myth."),))
 LONG = Help((Reply(BEST, "wording " * 20), Reply(BEST, "wording " * 12), Reply(BEST, "wording " * 12)),
             Verdict(BEST, "wording " * 7), Verdict(BLUNDER, "wording " * 7), "wording " * 14, "THEM")
@@ -68,6 +68,19 @@ def test_rows_that_were_there_do_not_fade_in_again(qt):
     QTest.qWait(30)
     island.show_help(Help(SHORT.replies, Verdict(BLUNDER, "nope")))
     assert island._born["them"] == born < island._born["say0"]
+
+
+def test_a_brilliant_comeback_sparkles_once(qt):
+    island = Island()
+    island.show_help(Help(SHORT.replies, Verdict(BRILLIANT, "their claim")))
+    assert not island._sparks                       # only for something you can say
+    line = Reply(BRILLIANT, "two thousand hours and you're still on bounce testing")
+    island.show_help(Help((line,)))
+    sparks = island._sparks
+    assert sparks
+    island.show_help(Help((line, *SHORT.replies)))   # the same answer, still growing
+    assert island._sparks is sparks
+    assert settled(island) and not island._sparks    # over, and it stops drawing
 
 
 def test_widens_while_someone_talks(qt):

@@ -16,7 +16,7 @@ from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QFontMetricsF, QGuiApplication, QPainter
 from PySide6.QtWidgets import QWidget
 
-from . import art
+from . import art, sparkles
 from .prompt import Help, Verdict
 from .ratings import Rating
 from .spring import Spring
@@ -74,6 +74,8 @@ class Island(QWidget):
         self._shown = {"you": 0.0, "them": 0.0}    # drawn, following it smoothly
         self._w, self._h = Spring(IDLE[0]), Spring(IDLE[1], damping=0.74)
         self._born: dict[str, float] = {}          # when each row, or the pill's content, appeared
+        self._sparks: list[sparkles.Spark] = []
+        self._lit, self._lit_for = 0.0, ""          # when the sparkles started, and for which line
         self._last = time.monotonic()
         self._frame = QTimer(self, interval=16, timerType=Qt.TimerType.PreciseTimer)
         self._frame.timeout.connect(self._tick)
@@ -93,8 +95,18 @@ class Island(QWidget):
         self.rows = self._layout(help_)
         now = time.monotonic()
         self._born = {row.key: self._born.get(row.key, now) for row in self.rows}
+        first = next((row for row in self.rows if row.key == "say0"), None)
+        if first and first.badge.name == "Brilliant" and first.text != self._lit_for:
+            self._celebrate(first, now)
         self._close.start()
         self._wake()
+
+    def _celebrate(self, row: Row, now: float) -> None:
+        w, h = self.target()
+        badge = QPointF((WIDTH - OPEN_WIDTH) / 2 + PAD + 12, TOP + row.y + 12)
+        self._sparks = sparkles.burst(badge, QRectF((WIDTH - w) / 2, TOP, w, h))
+        self._lit, self._lit_for = now + 0.15, row.text   # once the island has opened up a bit
+        self._w.speed += 260                              # and a little jump
 
     def show_note(self, text: str, ms: int = 2500) -> None:
         """One short line: a mode change or a problem."""
@@ -129,6 +141,7 @@ class Island(QWidget):
     def _clear(self) -> None:
         self.help, self.note, self.rows, self.thinking = None, "", [], False
         self._born = {"pill": time.monotonic()}
+        self._sparks, self._lit_for = [], ""
         self._close.stop()
 
     # layout -------------------------------------------------------------------------
@@ -190,8 +203,10 @@ class Island(QWidget):
             self._shown[who] += gap * min(1.0, dt * (24 if gap > 0 else 9))   # jumps up, falls slowly
             if self._shown[who] < 0.01 and gap <= 0:
                 self._shown[who] = 0.0
+        if self._sparks and now - self._lit > sparkles.LASTS:
+            self._sparks = []
         fading = any(now - born < 0.6 for born in self._born.values())
-        if not (moving or fading or self.thinking or any(self._shown.values())):
+        if not (moving or fading or self.thinking or self._sparks or any(self._shown.values())):
             self._frame.stop()
         self.update()
 
@@ -208,6 +223,8 @@ class Island(QWidget):
         shape = QRectF((WIDTH - w) / 2, TOP, w, h)
         path = art.outline(shape, min(30.0, h / 2))
         p.fillPath(path, BLACK)
+        if self._sparks:   # over the island and past its edges, but behind the words
+            sparkles.draw(p, self._sparks, now - self._lit)
         p.setClipPath(path)
         if self.rows:
             for i, row in enumerate(self.rows):
