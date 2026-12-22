@@ -22,15 +22,21 @@ DEMO = [   # (who, what they say, seconds until the next line)
     (THEM, "yes you can, everyone knows that, it's in every textbook", 10),
     (YOU, "whatever, the sun goes around the earth in 365 days, that's science", 0.4),
     (THEM, "what? no, you're wrong, the earth goes around the sun", 10),
+    (YOU, "okay but you still can't throw a grenade", 0.4),
+    (THEM, "that's not true, I've got two thousand hours, I was testing the bounce", 10),
 ]
 CANNED = [
-    "POINT: YOU\nTHEM: MISTAKE | Far too narrow to spot by eye\nYOU: GOOD | Right about the naked eye\n"
-    "SAY: BEST | It's long but super narrow. From orbit you can't pick it out by eye.\n"
-    "SAY: GREAT | China's own astronaut said he couldn't see it.\n"
-    "SAY: GOOD | Textbooks repeating it doesn't make it true.\n",
+    "POINT: YOU\nTHEM: MISTAKE | Far too narrow to see\nYOU: GOOD | Right about the naked eye\n"
+    "SAY: BEST | it's way too narrow, you'd see highways first\n"
+    "SAY: GREAT | China's own astronaut said he couldn't see it\n"
+    "SAY: GOOD | textbook's wrong then\n",
     "POINT: THEM\nTHEM: BRILLIANT | Earth orbits the Sun, settling it\nYOU: BLUNDER | You had it backwards\n"
-    "SAY: BEST | Yeah, I had that backwards. Earth goes around the sun, my bad.\n"
-    "SAY: GREAT | Flipped it. The year part was right, though.\n",
+    "SAY: BEST | okay I had it backwards, the 365 days was right though\n"
+    "SAY: GREAT | from my chair the sun's doing all the moving, man\n",
+    "POINT: YOU\nTHEM: BLUNDER | Bounce testing isn't a defense\n"
+    "SAY: BRILLIANT | two thousand hours and you're still on bounce testing\n"
+    "SAY: BEST | how'd the test go, you dead?\n"
+    "SAY: GREAT | bounced great, straight back to you\n",
 ]
 
 
