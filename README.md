@@ -35,13 +35,21 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 
 Claude is the judge, so the ratings can be wrong too.
 
+## Download
+
+Get `un-arguable-windows.zip` from the [latest release](https://github.com/flxppr/un-arguable/releases/latest), unzip it anywhere, keep the folder together, and double-click `un-arguable.exe`. Install [Claude Code](https://code.claude.com/docs/en/setup) and sign in first.
+
+The .exe isn't signed, so Windows may warn that it doesn't know the publisher. If you'd rather not trust it, run it from the source below; it's the same program.
+
 ## What you need
 
-- Windows 10 (2004) or 11, and Python 3.12 or newer to run or build it
+- Windows 10 (2004) or 11
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in with your own Claude plan. There's no API key. Un-arguable runs your copy of `claude`, never sees your sign-in, and its questions count toward your plan's usage limits.
 - About 700 MB of disk space for the speech model, which downloads once (490 MB)
 
-## Run it
+## Run it from the source
+
+This needs Python 3.12 or newer.
 
 ```powershell
 py -3.12 -m venv .venv
@@ -59,6 +67,8 @@ py -3.12 -m venv .venv
 
 `demo` plays a scripted argument with canned answers, without Claude or a microphone. `try` asks the real Claude about lines you type.
 
+## Keys
+
 | Key | Does |
 |---|---|
 | Ctrl+Alt+H | Help now, or give me a different line |
@@ -67,7 +77,7 @@ py -3.12 -m venv .venv
 
 The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
 
-## Make it an app
+## Build the .exe
 
 ```powershell
 .venv\Scripts\pip install -e .[build]
