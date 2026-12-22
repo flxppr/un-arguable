@@ -6,12 +6,13 @@ import logging
 import signal
 import sys
 import threading
+import time
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
-from . import icon, models
+from . import icon, models, shortcut
 from .audio import App, Mic, Source
 from .claude import Claude, ClaudeError
 from .coach import Coach
@@ -131,6 +132,15 @@ class Window(QObject):
         self.island.set_sound(self.ears.connected, self.ears.loud(YOU), self.ears.loud(THEM))
 
 
+def add_to_start_menu(bridge: Bridge) -> None:
+    try:
+        if shortcut.ensure():
+            time.sleep(2)   # let "Listening" be read first
+            bridge.event.emit("note", "Added to your Start menu")
+    except Exception:       # nice to have, never a reason to stop
+        log.exception("couldn't make the Start menu shortcut")
+
+
 def run(settings: Settings, claude=None, ears=None, script=None) -> int:
     """Run until Quit. The demo brings its own Claude, ears and a `script(coach)`, run on its own thread."""
     qt = QApplication(sys.argv[:1])
@@ -152,6 +162,7 @@ def run(settings: Settings, claude=None, ears=None, script=None) -> int:
             ears.tell = lambda text: bridge.event.emit("progress", text)
             ears.start()
             bridge.event.emit("note", "Listening")
+            add_to_start_menu(bridge)
         except ClaudeError as e:
             bridge.event.emit("error", str(e))
         except Exception as e:
