@@ -1,0 +1,48 @@
+name: It made a bad call
+description: It misheard, rated something wrong, opened at the wrong time, or gave you a bad line
+labels: [bad call]
+body:
+  - type: markdown
+    attributes:
+      value: Issues are public. Leave out names and anything private, yours or your friends'.
+  - type: dropdown
+    id: what
+    attributes:
+      label: What went wrong?
+      multiple: true
+      options:
+        - It misheard someone
+        - A rating was wrong
+        - A fact was wrong
+        - The comeback was bad or didn't sound like me
+        - It opened when it shouldn't have
+        - It didn't open when it should have
+        - It was too slow
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which style?
+      options: [Facts, Calm, Roast, Larp]
+    validations:
+      required: true
+  - type: textarea
+    id: said
+    attributes:
+      label: Roughly what was said, and what did it show?
+      placeholder: |
+        them: a hot dog is a sandwich
+        me: no it isn't
+        it showed: ...
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Discord or in-game voice? Which game?
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: 0.1.2
