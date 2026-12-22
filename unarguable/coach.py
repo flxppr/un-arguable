@@ -10,7 +10,7 @@ from typing import Callable, Protocol
 
 from . import prompt
 from .claude import ClaudeError
-from .heat import HOT, WARM, heat
+from .heat import HOT, WARM, asks, heat
 from .prompt import MODES, Help
 from .transcript import THEM, Transcript
 
@@ -62,16 +62,18 @@ class Coach:
         if self.paused:
             return
         line = self.transcript.add(who, text, self.clock())
-        if line and who == THEM and self.should_ask():   # they made a point; never while you talk
+        if line and who == THEM and self.should_ask(line.text):   # they made a point; never while you talk
             self._request("auto")
 
-    def should_ask(self) -> bool:
+    def should_ask(self, text: str = "") -> bool:
         now = self.clock()
         while self._autos and now - self._autos[0] > 3600:
             self._autos.popleft()
         waited = now - self._last_auto
         if waited < self.gap or len(self._autos) >= self.per_hour:
             return False
+        if self.mode == "larp" and asks(text):
+            return True    # being asked about something you don't know is the moment it's for
         level = heat(self.transcript.recent(now=now), now)
         engaged = now - self._last_debate < self.ENGAGED
         return level >= HOT or (level >= WARM and (engaged or waited >= self.WARM_GAP))

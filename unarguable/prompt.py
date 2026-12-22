@@ -13,6 +13,14 @@ MODES = {
     "calm": "Lower the temperature. Concede what's fair, then make the point politely.",
     "roast": "Be funny and cutting about their argument or their gameplay. Banter between friends: never about "
              "race, religion, gender, sexuality, disability, looks, family or anything they can't change.",
+    "larp": "YOU knows next to nothing about this topic and wants to keep up like a regular fan. So don't SKIP when "
+            "THEM asks YOU about it or talks as if YOU knows it, debate or not. Leave the THEM line out if THEM only "
+            "asked something, and always leave the YOU line out. Before the first SAY add one more line, KNOW: what the thing THEM means is, at most 14 words, for someone who has never heard of it. "
+            "Each SAY is what a fan would say: name a real character, moment, player, model or term, and have an "
+            "opinion on it. Be certain it's real and that it fits what THEM said, because a fan spots a wrong detail "
+            "at once. If you don't know the thing THEM means, or it may not exist, KNOW says so, and every SAY gets "
+            "THEM to explain without naming any detail. Never claim a job, a degree or an experience YOU hasn't "
+            "mentioned. If someone could get hurt or lose money by trusting YOU, don't bluff: SAY admits not knowing.",
 }
 REPLIES = 3
 
@@ -77,6 +85,7 @@ class Help:
     you: Verdict | None = None
     fact: str = ""
     point: str = "EVEN"                # who's right: YOU, THEM or EVEN
+    know: str = ""                     # what they're talking about, in larp mode
 
     @property
     def you_are_wrong(self) -> bool:
@@ -116,7 +125,7 @@ def read(answer: str, done: bool = True) -> Help | None:
         lines = lines[:-1]   # half a line
     replies: list[Reply] = []
     claims: dict[str, Verdict] = {}
-    fact, point = "", "EVEN"
+    fact, know, point = "", "", "EVEN"
     for line in lines:
         key, sep, value = line.strip().lstrip("*- ").partition(":")
         key, value = key.strip("* ").upper(), value.strip("* ")
@@ -128,6 +137,8 @@ def read(answer: str, done: bool = True) -> Help | None:
             point = next((p for p in ("YOU", "THEM") if value.upper().startswith(p)), "EVEN")
         elif key == "FACT":
             fact = unquote(value)
+        elif key == "KNOW":
+            know = spoken(unquote(value))
         elif key in ("THEM", "YOU"):
             if rating := rating or find(value):
                 claims[key] = Verdict(rating, unquote(rest.strip()))
@@ -135,7 +146,7 @@ def read(answer: str, done: bool = True) -> Help | None:
             text = spoken(unquote((rest if rating else value).strip()))
             if text:
                 replies.append(Reply(rating or find("Good"), text))
-    if not replies and (done or not claims):
+    if not replies and (done or not (claims or know)):
         return None
     replies.sort(key=lambda r: ORDER.index(r.rating.name))
-    return Help(tuple(replies), claims.get("THEM"), claims.get("YOU"), fact, point)
+    return Help(tuple(replies), claims.get("THEM"), claims.get("YOU"), fact, point, know)

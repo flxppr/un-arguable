@@ -109,6 +109,21 @@ def test_a_maybe_is_only_asked_now_and_then(setup):
     assert len(claude.asked) == 2
 
 
+def test_larp_mode_helps_when_you_are_asked_something(setup):
+    question = "who's your favorite one piece character"
+    coach, claude, clock, events = setup(ANSWER)
+    coach.hear(THEM, question)
+    time.sleep(0.05)
+    assert claude.asked == []            # in the other modes that's just chat
+    coach.set_mode("larp")
+    coach.hear(THEM, question)
+    assert wait(lambda: coach.said)
+    clock.now += 1
+    coach.hear(THEM, question)
+    time.sleep(0.05)
+    assert len(claude.asked) == 1        # still not every second
+
+
 def test_not_asked_again_right_away(setup):
     coach, claude, clock, events = setup(ANSWER)
     argue(coach, clock)
@@ -152,6 +167,6 @@ def test_errors_are_shown_and_slow_it_down(setup):
 
 def test_modes_go_around(setup):
     coach, claude, clock, events = setup(ANSWER)
-    for _ in range(3):
+    for _ in range(4):
         coach.next_mode()
-    assert [v for _, v in events] == ["calm", "roast", "facts"]
+    assert [v for _, v in events] == ["calm", "roast", "larp", "facts"]

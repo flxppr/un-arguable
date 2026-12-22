@@ -157,7 +157,7 @@ def write_log(path: Path = models.HOME / "un-arguable.log") -> None:
 def main(argv: list[str] | None = None) -> int:
     settings = Settings.load()
     p = argparse.ArgumentParser(prog="un-arguable", description="Hands you the comeback while you argue online.")
-    p.add_argument("--mode", choices=MODES, help="facts, calm or roast")
+    p.add_argument("--mode", choices=MODES, help="facts, calm, roast or larp")
     p.add_argument("--app", action="append", metavar="NAME.exe", help="also listen to this program (repeatable)")
     p.add_argument("--show-text", action="store_true", help="print what it hears in this terminal")
     sub = p.add_subparsers(dest="command")

@@ -10,7 +10,8 @@ from PySide6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 from .ratings import Rating
 
 WHITE = QColor(255, 255, 255)
-MODE_COLORS = {"facts": QColor("#6FB1FF"), "calm": QColor("#7FDBB6"), "roast": QColor("#FF7F4D")}
+MODE_COLORS = {"facts": QColor("#6FB1FF"), "calm": QColor("#7FDBB6"), "roast": QColor("#FF7F4D"),
+               "larp": QColor("#B79CFF")}
 
 
 def outline(r: QRectF, radius: float) -> QPainterPath:
@@ -77,7 +78,7 @@ def badge(p: QPainter, box: QRectF, rating: Rating) -> None:
 
 
 def mode_icon(p: QPainter, center: QPointF, mode: str, size: float = 15, alpha: float = 1) -> None:
-    """A magnifying glass for facts, a moon for calm, a flame for roast."""
+    """A magnifying glass for facts, a moon for calm, a flame for roast, a theater mask for larp."""
     p.save()
     p.setOpacity(p.opacity() * alpha)
     p.translate(center)
@@ -95,6 +96,18 @@ def mode_icon(p: QPainter, center: QPointF, mode: str, size: float = 15, alpha: 
         moon.addEllipse(QPointF(-0.4, 0.4), 6.8, 6.8)
         bite.addEllipse(QPointF(3, -2.8), 5.8, 5.8)
         p.drawPath(moon.subtracted(bite))
+    elif mode == "larp":
+        mask = QPainterPath(QPointF(-7, -6))
+        mask.quadTo(0, -3.4, 7, -6)
+        mask.cubicTo(7.6, 1.5, 4.6, 7.4, 0, 7.8)
+        mask.cubicTo(-4.6, 7.4, -7.6, 1.5, -7, -6)
+        holes = QPainterPath()
+        for side in (-1, 1):
+            holes.addEllipse(QPointF(side * 3.1, -0.9), 1.6, 1.25)
+        holes.moveTo(-3.4, 2.9)
+        holes.quadTo(0, 4.4, 3.4, 2.9)
+        holes.quadTo(0, 7.4, -3.4, 2.9)
+        p.drawPath(mask.subtracted(holes))
     else:
         flame = QPainterPath(QPointF(0.8, -8))
         flame.cubicTo(1.4, -4.4, 6, -2.4, 6, 2.2)

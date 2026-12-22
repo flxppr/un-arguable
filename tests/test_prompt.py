@@ -41,6 +41,13 @@ def test_the_best_comeback_comes_first_and_three_is_enough():
     assert [(r.rating.name, r.text) for r in h.replies] == [("Brilliant", "b"), ("Great", "c"), ("Good", "a")]
 
 
+def test_larp_mode_explains_the_topic():
+    h = read("KNOW: Anime where Light kills with a notebook.\nSAY: BE", done=False)
+    assert h.know == "Anime where Light kills with a notebook." and h.replies == ()
+    assert "next to nothing" in build([Line(THEM, "seen it?", 0)], "larp")
+    assert read("KNOW: something") is None   # an explanation alone is no help
+
+
 def test_forgives_markdown_quotes_and_missing_ratings():
     h = read('**POINT:** YOU (mostly)\n**THEM:** **Mistake** | nope\n**SAY:** "Trust me isn\'t a source."\n'
              'SAY: SPICY | so spicy')

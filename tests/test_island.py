@@ -83,6 +83,13 @@ def test_a_brilliant_comeback_sparkles_once(qt):
     assert settled(island) and not island._sparks    # over, and it stops drawing
 
 
+def test_the_explainer_comes_before_the_lines(qt):
+    island = Island(mode="larp")
+    island.show_help(Help(SHORT.replies, Verdict(BLUNDER, "nope"), know="An anime about a notebook."))
+    assert [row.key for row in island.rows] == ["them", "know", "say0"]
+    assert island.rows[0].label == "Them: Blunder" and island.rows[1].icon == "larp"
+
+
 def test_widens_while_someone_talks(qt):
     island = Island()
     island.set_sound(True, 0, 0.8)

@@ -52,6 +52,7 @@ class Row:
     badge: Rating | None = None
     size: float = 0           # of the badge
     label: str = ""           # colored lead-in; the text follows on the same line and is cut to fit
+    icon: str = ""            # a style's icon where the badge would be
     y: float = 0
     height: float = 0
 
@@ -157,6 +158,8 @@ class Island(QWidget):
 
         claim("them", "Them", h.them)
         claim("you", "You", h.you)
+        if h.know:
+            rows.append(Row("know", h.know, NOTE, art.MODE_COLORS["larp"], 8, icon="larp"))
         for i, reply in enumerate(h.replies):
             rows.append(Row(f"say{i}", reply.text, FIRST if i == 0 else OTHER, WHITE if i == 0 else SOFT,
                             (14 if rows else 0) if i == 0 else 9, reply.rating, 24 if i == 0 else 20))
@@ -242,6 +245,8 @@ class Island(QWidget):
             line = QFontMetricsF(row.font).height()   # level with the first line of text
             art.badge(p, QRectF(left + (24 - row.size) / 2, y + max(0.0, (line - row.size) / 2),
                                 row.size, row.size), row.badge)
+        elif row.icon:
+            art.mode_icon(p, QPointF(left + 12, y + QFontMetricsF(row.font).height() / 2), row.icon)
         p.setFont(row.font)
         if not row.label:
             p.setPen(row.color)
