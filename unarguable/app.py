@@ -8,9 +8,10 @@ import sys
 import threading
 
 from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QColor, QIcon, QPainter, QPixmap, Qt
+from PySide6.QtGui import QAction, QActionGroup
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from . import icon
 from .audio import App, Mic, Source
 from .claude import Claude, ClaudeError
 from .coach import Coach
@@ -68,22 +69,6 @@ class Ears:
             source.stop()
 
 
-def tray_icon() -> QIcon:
-    pix = QPixmap(64, 64)
-    pix.fill(Qt.GlobalColor.transparent)
-    p = QPainter(pix)
-    p.setRenderHint(QPainter.RenderHint.Antialiasing)
-    p.setPen(QColor(255, 255, 255, 90))
-    p.setBrush(QColor(0, 0, 0))
-    p.drawRoundedRect(2, 18, 60, 28, 14, 14)
-    p.setPen(Qt.PenStyle.NoPen)
-    p.setBrush(QColor(255, 255, 255))
-    p.drawEllipse(14, 27, 10, 10)
-    p.drawEllipse(40, 27, 10, 10)
-    p.end()
-    return QIcon(pix)
-
-
 class Window(QObject):
     """The island and the tray menu, driven by the coach's events."""
 
@@ -94,7 +79,7 @@ class Window(QObject):
         self.island.place()
         self.island.show()
         bridge.event.connect(self.on_event)
-        self.tray = QSystemTrayIcon(tray_icon(), self)
+        self.tray = QSystemTrayIcon(icon.qicon(), self)
         self.tray.setToolTip("Un-arguable")
         self.menu = QMenu()
         self.pause_action = QAction("Pause", self.menu, checkable=True, triggered=coach.toggle_pause)
