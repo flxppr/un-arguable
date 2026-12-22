@@ -35,6 +35,12 @@ class Decimator:
         return y[start::self.factor].astype(np.float32)
 
 
+def loudness(block: np.ndarray) -> float:
+    """0 for silence, 1 for shouting, in steps the ear would call even (-50 to -15 dB)."""
+    rms = float(np.sqrt(np.mean(np.square(block)))) if len(block) else 0.0
+    return min(1.0, max(0.0, (20 * np.log10(rms + 1e-9) + 50) / 35))
+
+
 class Source:
     """Audio on its own thread, handed to `feed` as 16 kHz mono. Reconnects by itself."""
 
@@ -43,6 +49,7 @@ class Source:
     def __init__(self, name: str, feed: Callable[[np.ndarray], None]):
         self.name, self._feed = name, feed
         self.connected = False
+        self.loud = 0.0     # of the last block, 0 to 1
         self.error = ""
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name=f"audio-{name}", daemon=True)
@@ -63,12 +70,13 @@ class Source:
                 if str(e) != self.error:
                     log.warning("%s: %s", self.name, e)
                 self.error = str(e)
-            self.connected = False
+            self.connected, self.loud = False, 0.0
             self._stop.wait(self.RETRY)
 
     def _push(self, down: Decimator, block: np.ndarray) -> None:
         self.connected, self.error = True, ""
         mono = block.mean(axis=1) if block.ndim == 2 else block
+        self.loud = loudness(mono)
         self._feed(down(mono.astype(np.float32)))
 
     def _listen(self, down: Decimator) -> None:
@@ -115,5 +123,7 @@ class App(Source):
                     self._push(down, block)
                     continue
                 quiet += 1
+                if quiet == 5:
+                    self.loud = 0.0
                 if quiet % 100 == 0 and root_pid(self.exe) != pid:   # closed or restarted
                     return

@@ -4,7 +4,7 @@ import time
 import numpy as np
 import pytest
 
-from unarguable.audio import Decimator, Source
+from unarguable.audio import Decimator, Source, loudness
 from unarguable.procs import root_pid, running
 
 
@@ -19,6 +19,12 @@ def test_decimator_keeps_speech_and_cuts_alias(freq, kept):
     assert len(y) == pytest.approx(len(x) / 3, abs=2)
     rms = float(np.sqrt(np.mean(y[200:] ** 2)))
     assert rms == pytest.approx(0.707, rel=0.05) if kept else rms < 0.05
+
+
+def test_loudness_runs_from_silence_to_shouting():
+    steps = [loudness(tone(300) * a) for a in (0, 0.003, 0.03, 0.1, 1)]
+    assert steps[0] == 0 and steps[-1] == 1 and steps == sorted(steps) and 0.3 < steps[2] < 0.7
+    assert loudness(np.zeros(0, np.float32)) == 0
 
 
 def test_root_of_a_tree_of_the_same_program():
@@ -51,5 +57,5 @@ def test_source_reconnects_after_an_error():
     end = time.monotonic() + 3
     while not got and time.monotonic() < end:
         time.sleep(0.01)
-    assert s.connected and s.error == "" and len(got[0]) == 160
+    assert s.connected and s.error == "" and len(got[0]) == 160 and s.loud == 1
     s.stop()
