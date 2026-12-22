@@ -10,9 +10,13 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 - **Stays quiet until there's a debate.** Simple rules on this PC look for one, and Claude only gets asked when there might be.
 - **Rates what was just said, like a chess review.** They claimed something false? That's a Mistake, or a Blunder if it's really bad. You get rated too.
 - **Gives you up to three comebacks, best first**, each with its own rating, and a fact if there's a solid one.
+- **Hunts for a Brilliant**, a line that turns their own words on them. When it finds one, the island sparkles.
+- **Sounds like you.** It copies how you talk in the call and avoids the phrases that give a bot away.
 - **Tells you when you're wrong.** If they're the one who's right, the island says "They have a point here" in amber and gives you a graceful way out.
 - **Three styles:** facts, calm and roast.
 - **Never gets in the way.** Clicks go through it and it never takes focus from the game.
+
+![A Brilliant comeback, with sparkles](docs/brilliant.png)
 
 ## The ratings
 
@@ -20,7 +24,7 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 
 | | For something said | For a comeback |
 |---|---|---|
-| **Brilliant** `!!` | True, and it ends the debate | A line people would clip. Rare. |
+| **Brilliant** `!!` | True, and it ends the debate | Turns their own words on them and leaves nothing to answer. Rare. |
 | **Best** ★ | | The one to say |
 | **Great** `!` | True and strong | Lands well |
 | **Good** ✓ | True or fair | Works |
@@ -108,6 +112,6 @@ The tests need no Claude, microphone or speech model.
 
 ## Credits and license
 
-[GPL-3.0](LICENSE). The audio capture, resampling and hotkey code comes from [vrchat-agent](https://github.com/flxppr/vrchat-agent), and parts of that from [gmod-agent](https://github.com/360900/gmod-agent). Speech to text is NVIDIA's Parakeet TDT 0.6B v3 and Silero VAD, through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx).
+[GPL-3.0](LICENSE). The audio capture, resampling and hotkey code comes from [vrchat-agent](https://github.com/flxppr/vrchat-agent), and parts of that from [gmod-agent](https://github.com/360900/gmod-agent). Speech to text is NVIDIA's Parakeet TDT 0.6B v3 and Silero VAD, through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). What makes a line sound like a bot is adapted from [Humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT).
 
 Un-arguable isn't made or endorsed by Anthropic.
