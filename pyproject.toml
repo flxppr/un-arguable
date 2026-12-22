@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "un-arguable"
+version = "0.1.0"
+description = "Listens to your voice chat and hands you the comeback, in a small island at the top of the screen."
+readme = "README.md"
+license = "GPL-3.0-or-later"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy",
+    "sherpa-onnx>=2.0.3",
+    "PySide6-Essentials>=6.8",
+    "comtypes>=1.4; sys_platform == 'win32'",
+    "soundcard; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+un-arguable = "unarguable.cli:main"
+
+[tool.setuptools]
+packages = ["unarguable"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
