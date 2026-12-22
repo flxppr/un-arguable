@@ -37,9 +37,11 @@ Claude is the judge, so the ratings can be wrong too.
 
 ## Download
 
-Get `un-arguable-windows.zip` from the [latest release](https://github.com/flxppr/un-arguable/releases/latest), unzip it anywhere, keep the folder together, and double-click `un-arguable.exe`. Install [Claude Code](https://code.claude.com/docs/en/setup) and sign in first.
+Get `un-arguable-windows.zip` from the [latest release](https://github.com/flxppr/un-arguable/releases/latest), unzip it anywhere, keep the folder together, and double-click `un-arguable.exe`. The first start adds it to your Start menu, so put the folder where you want it to stay. Install [Claude Code](https://code.claude.com/docs/en/setup) and sign in first.
 
 The .exe isn't signed, so Windows may warn that it doesn't know the publisher. If you'd rather not trust it, run it from the source below; it's the same program.
+
+To remove it, delete that folder, the Start menu shortcut and `%USERPROFILE%\.un-arguable`, which holds the speech model and your settings.
 
 ## What you need
 
