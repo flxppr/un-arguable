@@ -53,10 +53,15 @@ class Ears:
         log.debug("%s: %s", who, text)
         self.coach.hear(who, text)
 
-    def level(self, who: str) -> int:
-        """0 not connected, 1 listening, 2 talking."""
-        return max((2 if s.connected and heard.talking else int(s.connected)
-                    for w, s, heard in list(self.sources) if w == who), default=0)
+    @property
+    def connected(self) -> bool:
+        """Someone else can be heard."""
+        return any(s.connected for who, s, _ in list(self.sources) if who == THEM)
+
+    def loud(self, who: str) -> float:
+        """How loud someone is talking, 0 to 1. Game noise without a voice in it is 0."""
+        return max((s.loud for w, s, heard in list(self.sources) if w == who and s.connected and heard.talking),
+                   default=0.0)
 
     def stop(self) -> None:
         for _, source, _ in self.sources:
@@ -82,10 +87,10 @@ def tray_icon() -> QIcon:
 class Window(QObject):
     """The island and the tray menu, driven by the coach's events."""
 
-    def __init__(self, settings: Settings, coach: Coach, bridge: Bridge, ears: Ears | None):
+    def __init__(self, settings: Settings, coach: Coach, bridge: Bridge, ears: Ears):
         super().__init__()
         self.settings, self.coach, self.ears = settings, coach, ears
-        self.island = Island(settings.seconds)
+        self.island = Island(settings.seconds, coach.mode)
         self.island.place()
         self.island.show()
         bridge.event.connect(self.on_event)
@@ -106,7 +111,7 @@ class Window(QObject):
         self.menu.addAction("Quit", QApplication.quit)
         self.tray.setContextMenu(self.menu)
         self.tray.show()
-        self.levels = QTimer(self, interval=100)
+        self.levels = QTimer(self, interval=50)
         self.levels.timeout.connect(self.show_levels)
         self.levels.start()
 
@@ -126,24 +131,24 @@ class Window(QObject):
             island.set_paused(value)
             self.pause_action.setChecked(value)
         elif kind == "mode":
-            island.show_note(f"{value.capitalize()} mode", 1500)
+            island.set_mode(value)
+            island.show_note(value.capitalize(), 1500)
             self.mode_actions[value].setChecked(True)
             self.settings.mode = value
             self.settings.save()
 
     def show_levels(self) -> None:
-        if self.ears:
-            self.island.set_levels(self.ears.level(YOU), self.ears.level(THEM))
+        self.island.set_sound(self.ears.connected, self.ears.loud(YOU), self.ears.loud(THEM))
 
 
-def run(settings: Settings, claude=None, listen: bool = True, script=None) -> int:
-    """Run until Quit. `script(coach)` runs on its own thread, for the demo."""
+def run(settings: Settings, claude=None, ears=None, script=None) -> int:
+    """Run until Quit. The demo brings its own Claude, ears and a `script(coach)`, run on its own thread."""
     qt = QApplication(sys.argv[:1])
     qt.setQuitOnLastWindowClosed(False)
     bridge = Bridge()
     claude = claude or Claude(SYSTEM, settings.model)
     coach = Coach(claude, bridge.event.emit, settings.mode, settings.per_hour).start()
-    ears = Ears(settings, coach) if listen else None
+    ears = ears or Ears(settings, coach)
     window = Window(settings, coach, bridge, ears)
     keys = Hotkeys({settings.key_help: coach.help_now, settings.key_pause: coach.toggle_pause,
                     settings.key_mode: coach.next_mode}).start()
@@ -153,10 +158,9 @@ def run(settings: Settings, claude=None, listen: bool = True, script=None) -> in
     def prepare() -> None:
         try:
             claude.warm()
-            if ears:
-                bridge.event.emit("note", "Getting ready")
-                ears.start()
-                bridge.event.emit("note", "Listening")
+            bridge.event.emit("note", "Getting ready")
+            ears.start()
+            bridge.event.emit("note", "Listening")
         except ClaudeError as e:
             bridge.event.emit("error", str(e))
         except Exception as e:
@@ -170,8 +174,7 @@ def run(settings: Settings, claude=None, listen: bool = True, script=None) -> in
     code = qt.exec()
     window.tray.hide()
     keys.stop()
-    if ears:
-        ears.stop()
+    ears.stop()
     coach.close()
     if hasattr(claude, "close"):
         claude.close()
