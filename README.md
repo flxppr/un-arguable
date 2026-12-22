@@ -37,7 +37,7 @@ Claude is the judge, so the ratings can be wrong too.
 
 ## What you need
 
-- Windows 10 (2004) or 11, and Python 3.12 or newer
+- Windows 10 (2004) or 11, and Python 3.12 or newer to run or build it
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in with your own Claude plan. There's no API key. Un-arguable runs your copy of `claude`, never sees your sign-in, and its questions count toward your plan's usage limits.
 - About 700 MB of disk space for the speech model, which downloads once (490 MB)
 
@@ -66,6 +66,17 @@ py -3.12 -m venv .venv
 | Ctrl+Alt+M | Next style |
 
 The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
+
+## Make it an app
+
+```powershell
+.venv\Scripts\pip install -e .[build]
+.venv\Scripts\python tools\build_exe.py
+```
+
+That makes `dist\un-arguable\un-arguable.exe`, which starts with a double-click and needs no Python, and a zip of it to copy to another PC. Keep the whole folder together. On its first start the island shows how far the speech model's download is.
+
+If something goes wrong, look in `%USERPROFILE%\.un-arguable\un-arguable.log`. It has errors only, never what anyone said.
 
 ## Settings
 
@@ -108,7 +119,7 @@ The icon on the left is the style: a magnifying glass for facts, a moon for calm
 .venv\Scripts\python -m pytest
 ```
 
-The tests need no Claude, microphone or speech model.
+The tests need no Claude, microphone or speech model, and run on GitHub for every push. `un-arguable.exe selftest report.json` checks a built copy.
 
 ## Credits and license
 
