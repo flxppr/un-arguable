@@ -18,6 +18,7 @@ thread, and Qt needs the main one for itself.
 
 from __future__ import annotations
 
+import atexit
 import ctypes
 import queue
 import sys
@@ -36,6 +37,12 @@ if "comtypes" not in sys.modules:  # the completion callback needs a free-thread
     sys.coinit_flags = 0  # COINIT_MULTITHREADED
 import comtypes  # noqa: E402
 from comtypes import COMMETHOD, GUID, HRESULT, IUnknown  # noqa: E402
+
+# Both libraries close COM when Python ends, on the main thread. They opened it on this one, so
+# that would close Qt's instead and crash on quit. Windows cleans up after a program that ends.
+atexit.unregister(getattr(comtypes, "_shutdown", None))
+if "soundcard.mediafoundation" in sys.modules:
+    sys.modules["soundcard.mediafoundation"]._com.com_loaded = False
 
 RATE = 48000
 CHANNELS = 2
