@@ -1,0 +1,21 @@
+"""Speaks Claude Code's stream-json protocol: python fake_claude.py <behaviour> [claude's own flags]"""
+import json
+import sys
+import time
+
+how, turn = sys.argv[1], 0
+for raw in sys.stdin:
+    text = json.loads(raw)["message"]["content"]
+    turn += 1
+    if how == "dies":
+        sys.exit(3)
+    if how == "slow":
+        time.sleep(30)
+    if how == "error":
+        print(json.dumps({"type": "result", "is_error": True, "result": "usage limit reached"}), flush=True)
+        continue
+    answer = f"SAY: {text} {turn}"
+    print("not json", flush=True)
+    for part in (answer[:4], answer[4:]):
+        print(json.dumps({"type": "stream_event", "event": {"delta": {"type": "text_delta", "text": part}}}), flush=True)
+    print(json.dumps({"type": "result", "is_error": False, "result": answer}), flush=True)
