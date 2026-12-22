@@ -165,6 +165,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("demo", help="a scripted argument with canned answers; uses no Claude and no microphone")
     t = sub.add_parser("try", help='ask Claude about typed lines: try "them: ..." "you: ..."')
     t.add_argument("lines", nargs="+")
+    s = sub.add_parser("selftest", help="check a packaged copy, writing the result to a file")
+    s.add_argument("report", type=Path)
+    s.add_argument("--ask", action="store_true", help="also ask Claude one tiny question")
     args = p.parse_args(argv)
     logging.basicConfig(level=logging.WARNING, format="%(message)s")
     if args.show_text:
@@ -175,6 +178,10 @@ def main(argv: list[str] | None = None) -> int:
         return check(settings)
     if args.command == "try":
         return try_it(settings, args.lines)
+    if args.command == "selftest":
+        from .selftest import run as selftest
+
+        return selftest(args.report, args.ask)
     if not single.first_copy():
         single.say_already_running()
         return 1
