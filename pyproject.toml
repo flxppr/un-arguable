@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "un-arguable"
-version = "0.1.2"
+version = "0.1.3"
 description = "Listens to your voice chat and hands you the comeback, in a small island at the top of the screen."
 readme = "README.md"
 license = "GPL-3.0-or-later"
