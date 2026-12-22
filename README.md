@@ -13,10 +13,13 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 - **Hunts for a Brilliant**, a line that turns their own words on them. When it finds one, the island sparkles.
 - **Sounds like you.** It copies how you talk in the call and avoids the phrases that give a bot away.
 - **Tells you when you're wrong.** If they're the one who's right, the island says "They have a point here" in amber and gives you a graceful way out.
-- **Three styles:** facts, calm and roast.
+- **Four styles:** facts, calm, roast and larp.
+- **Larp mode** is for when they're talking about something you know nothing about, like an anime you've never seen. It tells you what they mean and gives you lines a fan would say. It also helps when they only ask you something, without a debate.
 - **Never gets in the way.** Clicks go through it and it never takes focus from the game.
 
 ![A Brilliant comeback, with sparkles](docs/brilliant.png)
+
+![Larp mode: what Death Note is, and lines to say](docs/larp.png)
 
 ## The ratings
 
@@ -77,7 +80,7 @@ py -3.12 -m venv .venv
 | Ctrl+Alt+P | Pause: hears nothing and forgets what it heard |
 | Ctrl+Alt+M | Next style |
 
-The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
+The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast, a mask for larp. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
 
 ## Build the .exe
 
@@ -123,6 +126,7 @@ If something goes wrong, look in `%USERPROFILE%\.un-arguable\un-arguable.log`. I
 - Everyone who isn't you is one *them*, even with five people in the call.
 - Game sound is mixed with in-game voices, so Discord is transcribed better than in-game chat.
 - Claude can be wrong. Don't bet money on a FACT.
+- Larp mode doesn't look anything up, so it may not know a show or patch from the last few months. When it doesn't know something, it gets them to explain. It won't bluff about health, money or safety.
 
 ## Working on it
 
