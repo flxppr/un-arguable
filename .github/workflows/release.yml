@@ -1,0 +1,38 @@
+name: release
+# Builds the .exe from a tag, checks it, and adds the zip to that tag's draft release.
+# Someone still has to look at the draft and publish it.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build, such as v0.1.0
+        required: true
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e .[build]
+      - run: python tools/build_exe.py
+      - name: Self-test the .exe
+        run: |
+          Start-Process dist\un-arguable\un-arguable.exe -ArgumentList 'selftest', 'report.json' -Wait
+          Get-Content report.json
+          $report = Get-Content report.json -Raw | ConvertFrom-Json
+          # these machines may have no sound hardware, so audio is shown but doesn't decide
+          if (-not ($report.window.ok -and $report.speech.ok -and $report.claude.ok)) { exit 1 }
+      - name: Add the zip to the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Get-FileHash dist\un-arguable-windows.zip -Algorithm SHA256 | Format-List
+          gh release upload $env:TAG dist\un-arguable-windows.zip --clobber
