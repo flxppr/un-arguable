@@ -14,12 +14,10 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 - **Sounds like you.** It copies how you talk in the call and avoids the phrases that give a bot away.
 - **Tells you when you're wrong.** If they're the one who's right, the island says "They have a point here" in amber and gives you a graceful way out.
 - **Four styles:** facts, calm, roast and larp.
-- **Larp mode** is for when they're talking about something you know nothing about, like an anime you've never seen. It tells you what they mean and gives you lines a fan would say. It also helps when they only ask you something, without a debate.
+- **[Larp mode](#larp-mode)** keeps you in a conversation about something you know nothing about.
 - **Never gets in the way.** Clicks go through it and it never takes focus from the game.
 
 ![A Brilliant comeback, with sparkles](docs/brilliant.png)
-
-![Larp mode: what Death Note is, and lines to say](docs/larp.png)
 
 ## The ratings
 
@@ -37,6 +35,25 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 | **Blunder** `??` | Badly false, or sinks their own argument | |
 
 Claude is the judge, so the ratings can be wrong too.
+
+## Larp mode
+
+For when they're talking about an anime you've never seen, or a car, a player or a game you've never heard of. Press Ctrl+Alt+M until you see the purple mask.
+
+![Larp mode: what Death Note is, and lines to say](docs/larp.png)
+
+First it tells you what they mean, then it gives you lines a fan would say. It also helps when they only ask you something, without a debate. Some answers it gave in testing:
+
+| They said | It said |
+|---|---|
+| who's your favorite One Piece character | probably Zoro, dude gets lost walking in a straight line |
+| tell me one thing the 2JZ does better | takes big power on stock internals, that's the whole 2JZ thing |
+| what did you think of *(a show that doesn't exist)* | don't think I got that far, what happens? |
+
+- **It doesn't make things up on purpose.** When it doesn't know a show or a name, it gets them to explain.
+- **It won't bluff about health, money or safety.** There it says you don't know.
+- **It doesn't look anything up,** so it may not know a show or patch from the last few months.
+- **It doesn't avoid spoilers.**
 
 ## Download
 
@@ -125,8 +142,7 @@ If something goes wrong, look in `%USERPROFILE%\.un-arguable\un-arguable.log`. I
 - It doesn't touch the game: no injection, no reading its memory. No promises about what each anti-cheat thinks of an overlay.
 - Everyone who isn't you is one *them*, even with five people in the call.
 - Game sound is mixed with in-game voices, so Discord is transcribed better than in-game chat.
-- Claude can be wrong. Don't bet money on a FACT.
-- Larp mode doesn't look anything up, so it may not know a show or patch from the last few months. When it doesn't know something, it gets them to explain. It won't bluff about health, money or safety.
+- Claude can be wrong. Don't bet money on a FACT. If it makes a bad call, [tell me about it](https://github.com/flxppr/un-arguable/issues/new?template=bad-call.yml).
 
 ## Working on it
 
