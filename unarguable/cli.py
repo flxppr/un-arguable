@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import argparse
 import logging
+import logging.handlers
 import math
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from . import models, single
 from .claude import Claude, ClaudeError, NO_WINDOW, clean_env, find
@@ -143,6 +145,15 @@ def try_it(settings: Settings, talk: list[str]) -> int:
     return 0
 
 
+def write_log(path: Path = models.HOME / "un-arguable.log") -> None:
+    """Problems go to a small file, since the .exe has no terminal. What people say never does."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handler = logging.handlers.RotatingFileHandler(path, maxBytes=200_000, backupCount=1, encoding="utf-8")
+    handler.setLevel(logging.WARNING)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s"))
+    logging.getLogger().addHandler(handler)
+
+
 def main(argv: list[str] | None = None) -> int:
     settings = Settings.load()
     p = argparse.ArgumentParser(prog="un-arguable", description="Hands you the comeback while you argue online.")
@@ -167,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     if not single.first_copy():
         single.say_already_running()
         return 1
+    write_log()
     from .app import run   # Qt only when there's a window
 
     if args.command == "demo":

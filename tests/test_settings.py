@@ -1,4 +1,5 @@
 import json
+import logging
 
 import pytest
 
@@ -20,6 +21,25 @@ def test_bad_values_fall_back(tmp_path):
     path.write_text("{broken")
     assert Settings.load(path) == Settings()
     assert Settings.load(tmp_path / "none.json") == Settings()
+
+
+def test_the_log_has_problems_but_never_what_people_say(tmp_path):
+    from unarguable.cli import write_log
+
+    root, before = logging.getLogger(), list(logging.getLogger().handlers)
+    path = tmp_path / "x" / "log.txt"
+    write_log(path)
+    speech = logging.getLogger("unarguable.app")
+    speech.setLevel(logging.DEBUG)   # as with --show-text
+    try:
+        speech.debug("%s: %s", "them", "something private")
+        speech.warning("the microphone went away")
+    finally:
+        speech.setLevel(logging.NOTSET)
+        for handler in set(root.handlers) - set(before):
+            root.removeHandler(handler)
+            handler.close()
+    assert "microphone went away" in path.read_text() and "private" not in path.read_text()
 
 
 def test_hotkey_names():
