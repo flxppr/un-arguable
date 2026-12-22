@@ -1,0 +1,155 @@
+import time
+
+import pytest
+
+from unarguable.claude import ClaudeError
+from unarguable.coach import Coach
+from unarguable.transcript import THEM, YOU
+
+ANSWER = "POINT: YOU\nSAY: Nah, that's a myth.\nHOLE: Textbooks aren't proof.\n"
+
+
+class FakeClaude:
+    def __init__(self, *answers):
+        self.answers, self.asked = list(answers), []
+
+    def ask(self, text, on_text=None, timeout=15):
+        self.asked.append(text)
+        answer = self.answers.pop(0) if len(self.answers) > 1 else self.answers[0]
+        if isinstance(answer, Exception):
+            raise answer
+        for i in range(0, len(answer), 7):
+            on_text(answer[:i + 7])
+        return answer
+
+    def warm(self):
+        pass
+
+
+class Clock:
+    now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def wait(check, seconds=2):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end and not check():
+        time.sleep(0.005)
+    return check()
+
+
+@pytest.fixture
+def setup():
+    made = []
+
+    def make(*answers, **kw):
+        events, clock, claude = [], Clock(), FakeClaude(*answers)
+        coach = Coach(claude, lambda k, v: events.append((k, v)), clock=clock, **kw).start()
+        made.append(coach)
+        return coach, claude, clock, events
+
+    yield make
+    for coach in made:
+        coach.close()
+
+
+def argue(coach, clock):
+    coach.hear(THEM, "you can literally see the great wall from space")
+    clock.now += 2
+    coach.hear(YOU, "no you can't that's not true")
+    clock.now += 2
+    coach.hear(THEM, "yes you can everyone knows that, look it up")
+
+
+def kinds(events):
+    return [k for k, _ in events]
+
+
+def test_an_argument_gets_help_and_it_grows(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    argue(coach, clock)
+    assert wait(lambda: coach.said)
+    shown = [v for k, v in events if k == "help"]
+    assert kinds(events)[0] == "thinking"
+    assert shown[0].say == "Nah, that's a myth." and shown[0].hole == ""
+    assert shown[-1].hole == "Textbooks aren't proof."
+
+
+def test_normal_chat_never_reaches_claude(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    for text in ("two on the left", "nice shot", "what are we playing next"):
+        coach.hear(THEM, text)
+        clock.now += 10
+    time.sleep(0.05)
+    assert claude.asked == [] and events == []
+
+
+def test_no_debate_backs_off_and_a_real_one_resets(setup):
+    coach, claude, clock, events = setup("SKIP", ANSWER)
+    argue(coach, clock)
+    assert wait(lambda: "quiet" in kinds(events))
+    assert coach.gap == 2 * Coach.GAP
+    clock.now += 13
+    argue(coach, clock)
+    assert wait(lambda: coach.said)
+    assert coach.gap == Coach.GAP
+
+
+def test_a_maybe_is_only_asked_now_and_then(setup):
+    coach, claude, clock, events = setup("SKIP")
+    for _ in range(4):   # 40 seconds of calm disagreement
+        coach.hear(YOU, "some jobs need people")
+        coach.hear(THEM, "nah name one job")
+        time.sleep(0.05)   # let it answer before the clock moves
+        clock.now += 10
+    assert len(claude.asked) == 2
+
+
+def test_not_asked_again_right_away(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    argue(coach, clock)
+    assert wait(lambda: coach.said)
+    clock.now += 1
+    coach.hear(THEM, "that's bullshit you're wrong prove it")
+    time.sleep(0.05)
+    assert len(claude.asked) == 1
+
+
+def test_hourly_limit_stops_automatic_help_but_not_the_button(setup):
+    coach, claude, clock, events = setup(ANSWER, per_hour=1)
+    argue(coach, clock)
+    assert wait(lambda: len(coach.said) == 1)
+    clock.now += 20
+    argue(coach, clock)
+    time.sleep(0.05)
+    assert len(claude.asked) == 1
+    coach.help_now()
+    assert wait(lambda: len(claude.asked) == 2)
+    assert "don't SKIP" in claude.asked[1] and "Nah, that's a myth." in claude.asked[1]
+
+
+def test_paused_is_deaf_and_forgets(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    coach.hear(THEM, "something private")
+    coach.toggle_pause()
+    argue(coach, clock)
+    coach.help_now()
+    time.sleep(0.05)
+    assert claude.asked == [] and coach.transcript.recent(now=clock.now) == []
+    assert events == [("paused", True)]
+
+
+def test_errors_are_shown_and_slow_it_down(setup):
+    coach, claude, clock, events = setup(ClaudeError("Claude took too long"))
+    argue(coach, clock)
+    assert wait(lambda: ("error", "Claude took too long") in events)
+    assert coach.gap == Coach.MAX_GAP
+
+
+def test_modes_go_around(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    for _ in range(3):
+        coach.next_mode()
+    assert [v for _, v in events] == ["calm", "roast", "facts"]

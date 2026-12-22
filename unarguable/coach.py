@@ -1,0 +1,152 @@
+"""Decides when to ask Claude, and passes on what comes back."""
+
+from __future__ import annotations
+
+import logging
+import threading
+import time
+from collections import deque
+from typing import Callable, Protocol
+
+from . import prompt
+from .claude import ClaudeError
+from .heat import HOT, WARM, heat
+from .prompt import MODES, Help
+from .transcript import THEM, Transcript
+
+log = logging.getLogger(__name__)
+
+
+class Asker(Protocol):
+    def ask(self, text: str, on_text: Callable[[str], None] | None = None) -> str: ...
+    def warm(self) -> None: ...
+
+
+class Coach:
+    """`on_event(kind, value)` gets: thinking, help (a Help, growing as it's written), quiet, error (text),
+    paused (bool), mode (name). It runs on the coach's thread or the caller's."""
+
+    GAP = 6.0            # seconds between automatic questions in a debate
+    WARM_GAP = 30.0      # and at least this long when it's only a maybe
+    MAX_GAP = 60.0       # it backs off to this when the answers keep being "no debate"
+    ENGAGED = 45.0       # after a real one, any follow-up counts for this long
+    CONTEXT = 90.0       # seconds of conversation shown to Claude
+
+    def __init__(self, claude: Asker, on_event: Callable[[str, object], None], mode: str = "facts",
+                 per_hour: int = 60, clock: Callable[[], float] = time.monotonic):
+        self.claude, self.on_event, self.per_hour, self.clock = claude, on_event, per_hour, clock
+        self.mode = mode
+        self.paused = False
+        self.transcript = Transcript()
+        self.said: deque[str] = deque(maxlen=4)
+        self.gap = self.GAP
+        self._last_auto = self._last_debate = float("-inf")
+        self._autos: deque[float] = deque()
+        self._want: str | None = None
+        self._cond = threading.Condition()
+        self._closed = False
+        self._thread = threading.Thread(target=self._run, name="coach", daemon=True)
+
+    def start(self) -> "Coach":
+        self._thread.start()
+        return self
+
+    def close(self) -> None:
+        with self._cond:
+            self._closed = True
+            self._cond.notify()
+        self.transcript.clear()
+
+    # what comes in ------------------------------------------------------------------
+    def hear(self, who: str, text: str) -> None:
+        if self.paused:
+            return
+        line = self.transcript.add(who, text, self.clock())
+        if line and who == THEM and self.should_ask():   # they made a point; never while you talk
+            self._request("auto")
+
+    def should_ask(self) -> bool:
+        now = self.clock()
+        while self._autos and now - self._autos[0] > 3600:
+            self._autos.popleft()
+        waited = now - self._last_auto
+        if waited < self.gap or len(self._autos) >= self.per_hour:
+            return False
+        level = heat(self.transcript.recent(now=now), now)
+        engaged = now - self._last_debate < self.ENGAGED
+        return level >= HOT or (level >= WARM and (engaged or waited >= self.WARM_GAP))
+
+    def help_now(self) -> None:
+        """The help button: always answers, and doesn't count toward the hourly limit."""
+        if not self.paused:
+            self._request("asked")
+
+    def toggle_pause(self) -> None:
+        """Paused means deaf: nothing is kept, and what was heard is dropped."""
+        self.paused = not self.paused
+        self.transcript.clear()
+        self.said.clear()
+        self.on_event("paused", self.paused)
+
+    def next_mode(self) -> None:
+        names = list(MODES)
+        self.set_mode(names[(names.index(self.mode) + 1) % len(names)])
+
+    def set_mode(self, mode: str) -> None:
+        self.mode = mode
+        self.on_event("mode", mode)
+
+    # what goes out ------------------------------------------------------------------
+    def _request(self, kind: str) -> None:
+        with self._cond:
+            if self._want != "asked":
+                self._want = kind
+            self._cond.notify()
+
+    def _run(self) -> None:
+        while True:
+            with self._cond:
+                self._cond.wait_for(lambda: self._want or self._closed)
+                if self._closed:
+                    return
+                kind, self._want = self._want, None
+            try:
+                self._answer(kind == "asked")
+            except ClaudeError as e:
+                self.gap = self.MAX_GAP   # don't hammer it when signed out or out of usage
+                self.on_event("error", str(e))
+            except Exception:
+                log.exception("coach")
+                self.on_event("error", "Something broke, see the log")
+
+    def _answer(self, asked: bool) -> None:
+        lines = self.transcript.recent(self.CONTEXT, self.clock())
+        if not lines:
+            self.on_event("error", "Haven't heard anything yet")
+            return
+        if not asked:
+            self._last_auto = self.clock()
+            self._autos.append(self._last_auto)
+        self.on_event("thinking", asked)
+        shown: list[Help] = []
+
+        def growing(answer: str) -> None:
+            help_ = prompt.read(answer, done=False)
+            if help_ and not self.paused and (not shown or shown[-1] != help_):
+                shown.append(help_)
+                self.on_event("help", help_)
+
+        answer = self.claude.ask(prompt.build(lines, self.mode, list(self.said), asked), growing)
+        if self.paused:
+            return
+        help_ = prompt.read(answer)
+        if help_ is None:
+            if not asked:
+                self.gap = min(self.MAX_GAP, self.gap * 2)
+            self.on_event("quiet", None)
+        else:
+            self.gap, self._last_debate = self.GAP, self.clock()
+            self.said.append(help_.say)
+            if not shown or shown[-1] != help_:
+                self.on_event("help", help_)
+        self.claude.warm()
