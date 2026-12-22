@@ -15,7 +15,7 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 - **Tells you when you're wrong.** If they're the one who's right, the island says "They have a point here" in amber and gives you a graceful way out.
 - **Four styles:** facts, calm, roast and larp.
 - **[Larp mode](#larp-mode)** keeps you in a conversation about something you know nothing about.
-- **Never gets in the way.** Clicks go through it and it never takes focus from the game.
+- **Never gets in the way.** It never takes focus from the game, and only the small closed pill can be clicked. Clicks go through it when it's open.
 
 ![A Brilliant comeback, with sparkles](docs/brilliant.png)
 
@@ -38,7 +38,7 @@ Claude is the judge, so the ratings can be wrong too.
 
 ## Larp mode
 
-For when they're talking about an anime you've never seen, or a car, a player or a game you've never heard of. Press Ctrl+Alt+M until you see the purple mask.
+For when they're talking about an anime you've never seen, or a car, a player or a game you've never heard of. Click the pill, or press Ctrl+Alt+M, until you see the purple mask.
 
 ![Larp mode: what Death Note is, and lines to say](docs/larp.png)
 
@@ -96,6 +96,7 @@ py -3.12 -m venv .venv
 | Ctrl+Alt+H | Help now, or give me a different line |
 | Ctrl+Alt+P | Pause: hears nothing and forgets what it heard |
 | Ctrl+Alt+M | Next style |
+| Click the pill | Next style too, with confetti in its color |
 
 The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast, a mask for larp. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
 
