@@ -1,34 +1,61 @@
-from unarguable.prompt import Help, build, read
+from unarguable.prompt import SYSTEM, build, read
+from unarguable.ratings import RATINGS, find
 from unarguable.transcript import THEM, YOU, Line
 
-FULL = "POINT: THEM\nSAY: Okay, I had that backwards.\nHOLE: The earth orbits the sun.\nFACT: It takes 365.25 days."
+FULL = """POINT: THEM
+THEM: BRILLIANT | Earth orbits the Sun
+YOU: BLUNDER | Backwards, and "look it up" backfires
+SAY: BEST | Yeah, I had that backwards.
+SAY: GREAT | The year part was right, though.
+SAY: GOOD | Okay, don't look it up.
+FACT: One orbit takes 365.25 days."""
+
+
+def names(help_):
+    return [r.rating.name for r in help_.replies]
 
 
 def test_reads_every_field():
     h = read(FULL)
-    assert h == Help("Okay, I had that backwards.", "The earth orbits the sun.", "It takes 365.25 days.", "THEM")
-    assert h.you_are_wrong
+    assert h.you_are_wrong and h.fact == "One orbit takes 365.25 days."
+    assert (h.them.rating.name, h.them.why) == ("Brilliant", "Earth orbits the Sun")
+    assert (h.you.rating.mark, h.you.why) == ("??", 'Backwards, and "look it up" backfires')
+    assert names(h) == ["Best", "Great", "Good"] and h.replies[0].text == "Yeah, I had that backwards."
 
 
 def test_skip_and_junk_are_no_debate():
-    assert read("SKIP") is None
-    assert read("") is None
-    assert read("POINT: YOU") is None
+    for answer in ("SKIP", "", "POINT: YOU", "THEM: BLUNDER | no comeback followed"):
+        assert read(answer) is None
 
 
-def test_half_written_lines_wait():
-    assert read("POINT: YOU\nSAY: Nah that's", done=False) is None
-    assert read("POINT: YOU\nSAY: Nah that's a myth.\nHOL", done=False) == Help("Nah that's a myth.", point="YOU")
+def test_it_grows_as_it_is_written():
+    assert read(FULL[:30], done=False) is None                      # half of the first verdict
+    h = read(FULL[:FULL.index("SAY: BEST") + 14], done=False)
+    assert h.them and h.you and h.replies == ()                     # verdicts show before any comeback
+    h = read(FULL[:FULL.index("SAY: GOOD")], done=False)
+    assert names(h) == ["Best", "Great"]
 
 
-def test_forgives_markdown_and_quotes():
-    h = read('**POINT:** YOU (mostly)\n**SAY:** "Source: trust me isn\'t one."')
-    assert h.say == "Source: trust me isn't one." and h.point == "YOU"
+def test_the_best_comeback_comes_first_and_three_is_enough():
+    h = read("SAY: GOOD | a\nSAY: BRILLIANT | b\nSAY: GREAT | c\nSAY: BEST | d")
+    assert [(r.rating.name, r.text) for r in h.replies] == [("Brilliant", "b"), ("Great", "c"), ("Good", "a")]
+
+
+def test_forgives_markdown_quotes_and_missing_ratings():
+    h = read('**POINT:** YOU (mostly)\n**THEM:** **Mistake** | nope\n**SAY:** "Trust me isn\'t a source."\n'
+             'SAY: SPICY | so spicy')
+    assert h.point == "YOU" and h.them.rating.name == "Mistake"
+    assert [r.text for r in h.replies] == ["Trust me isn't a source.", "SPICY | so spicy"]
+    assert names(h) == ["Good", "Good"]
 
 
 def test_keeps_quotes_inside_a_line():
-    h = read('SAY: Nope.\nHOLE: "Everyone knows" isn\'t evidence.')
-    assert h.hole == '"Everyone knows" isn\'t evidence.'
+    assert read('SAY: BEST | "Everyone knows" isn\'t evidence.').replies[0].text == '"Everyone knows" isn\'t evidence.'
+
+
+def test_claude_is_told_about_every_rating():
+    assert all(name.upper() in SYSTEM for name in RATINGS)
+    assert find("blunder") is RATINGS["Blunder"] and find("epic") is None
 
 
 def test_message_has_both_sides_and_what_was_suggested():

@@ -6,7 +6,8 @@ from unarguable.claude import ClaudeError
 from unarguable.coach import Coach
 from unarguable.transcript import THEM, YOU
 
-ANSWER = "POINT: YOU\nSAY: Nah, that's a myth.\nHOLE: Textbooks aren't proof.\n"
+ANSWER = ("POINT: YOU\nTHEM: MISTAKE | Too narrow to see\nSAY: BEST | Nah, that's a myth.\n"
+          "SAY: GOOD | Textbooks aren't proof.\n")
 
 
 class FakeClaude:
@@ -73,8 +74,9 @@ def test_an_argument_gets_help_and_it_grows(setup):
     assert wait(lambda: coach.said)
     shown = [v for k, v in events if k == "help"]
     assert kinds(events)[0] == "thinking"
-    assert shown[0].say == "Nah, that's a myth." and shown[0].hole == ""
-    assert shown[-1].hole == "Textbooks aren't proof."
+    assert [len(h.replies) for h in shown] == [0, 1, 2]   # the verdict, then the comebacks
+    assert shown[0].them.rating.name == "Mistake" and shown[-1].replies[1].text == "Textbooks aren't proof."
+    assert list(coach.said) == ["Nah, that's a myth.", "Textbooks aren't proof."]
 
 
 def test_normal_chat_never_reaches_claude(setup):
@@ -120,7 +122,7 @@ def test_not_asked_again_right_away(setup):
 def test_hourly_limit_stops_automatic_help_but_not_the_button(setup):
     coach, claude, clock, events = setup(ANSWER, per_hour=1)
     argue(coach, clock)
-    assert wait(lambda: len(coach.said) == 1)
+    assert wait(lambda: coach.said)
     clock.now += 20
     argue(coach, clock)
     time.sleep(0.05)

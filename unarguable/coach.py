@@ -38,7 +38,7 @@ class Coach:
         self.mode = mode
         self.paused = False
         self.transcript = Transcript()
-        self.said: deque[str] = deque(maxlen=4)
+        self.said: deque[str] = deque(maxlen=6)
         self.gap = self.GAP
         self._last_auto = self._last_debate = float("-inf")
         self._autos: deque[float] = deque()
@@ -146,7 +146,7 @@ class Coach:
             self.on_event("quiet", None)
         else:
             self.gap, self._last_debate = self.GAP, self.clock()
-            self.said.append(help_.say)
+            self.said.extend(reply.text for reply in help_.replies)
             if not shown or shown[-1] != help_:
                 self.on_event("help", help_)
         self.claude.warm()
