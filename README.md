@@ -143,6 +143,7 @@ If something goes wrong, look in `%USERPROFILE%\.un-arguable\un-arguable.log`. I
 - It doesn't touch the game: no injection, no reading its memory. No promises about what each anti-cheat thinks of an overlay.
 - Everyone who isn't you is one *them*, even with five people in the call.
 - Game sound is mixed with in-game voices, so Discord is transcribed better than in-game chat.
+- It's made for English. It answers in English whatever it hears, and only opens by itself for English arguments.
 - Claude can be wrong. Don't bet money on a FACT. If it makes a bad call, [tell me about it](https://github.com/flxppr/un-arguable/issues/new?template=bad-call.yml).
 
 ## Working on it
