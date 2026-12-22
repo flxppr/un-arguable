@@ -7,6 +7,7 @@ each heavy part for real, but doesn't listen to anything.
 from __future__ import annotations
 
 import json
+import sys
 import threading
 import time
 import traceback
@@ -47,6 +48,15 @@ def run(report: Path, ask: bool = False) -> int:
         island.show_help(read(CANNED[2]))
         return f"{len(island.rows)} rows, picture {island.grab().width()} px wide"
 
+    def start_menu():
+        from tempfile import TemporaryDirectory
+
+        from . import shortcut
+        with TemporaryDirectory() as folder:   # a throwaway one, not your real Start menu
+            link = Path(folder) / "test.lnk"
+            shortcut.write(link, Path(sys.executable))
+            return f"{link.stat().st_size} bytes"
+
     def claude():
         from .claude import Claude, find
         if not ask:
@@ -58,7 +68,7 @@ def run(report: Path, ask: bool = False) -> int:
             c.close()
 
     check("window", window)
-    for name, fn in (("audio", audio), ("speech", speech), ("claude", claude)):
+    for name, fn in (("audio", audio), ("speech", speech), ("shortcut", start_menu), ("claude", claude)):
         # off the window's thread, as in the app: Qt and the audio library each want COM their own way
         thread = threading.Thread(target=check, args=(name, fn))
         thread.start()

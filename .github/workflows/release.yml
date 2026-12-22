@@ -29,7 +29,7 @@ jobs:
           Get-Content report.json
           $report = Get-Content report.json -Raw | ConvertFrom-Json
           # these machines may have no sound hardware, so audio is shown but doesn't decide
-          if (-not ($report.window.ok -and $report.speech.ok -and $report.claude.ok)) { exit 1 }
+          if (-not ($report.window.ok -and $report.speech.ok -and $report.shortcut.ok -and $report.claude.ok)) { exit 1 }
       - name: Add the zip to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
