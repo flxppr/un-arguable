@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import math
 import subprocess
 import sys
 import time
@@ -16,17 +17,20 @@ from .settings import PATH, Settings
 from .transcript import THEM, YOU, Line
 
 DEMO = [   # (who, what they say, seconds until the next line)
-    (THEM, "bro you can literally see the great wall of china from space", 2.5),
-    (YOU, "no you can't", 1.5),
-    (THEM, "yes you can, everyone knows that, it's in every textbook", 9),
-    (YOU, "whatever, the sun goes around the earth in 365 days, that's science", 2.5),
-    (THEM, "what? no, you're wrong, the earth goes around the sun", 9),
+    (THEM, "bro you can literally see the great wall of china from space", 0.4),
+    (YOU, "no you can't", 0.4),
+    (THEM, "yes you can, everyone knows that, it's in every textbook", 10),
+    (YOU, "whatever, the sun goes around the earth in 365 days, that's science", 0.4),
+    (THEM, "what? no, you're wrong, the earth goes around the sun", 10),
 ]
 CANNED = [
-    "POINT: YOU\nSAY: Nah, that's a myth. It's way too narrow to see with just your eyes.\n"
-    "HOLE: Being in textbooks isn't proof.\nFACT: China's first astronaut said he couldn't see it from orbit.\n",
-    "POINT: THEM\nSAY: Yeah okay, I said that backwards. The 365 days part was right though.\n"
-    "HOLE: You flipped it: the Earth orbits the Sun.\n",
+    "POINT: YOU\nTHEM: MISTAKE | Far too narrow to spot by eye\nYOU: GOOD | Right about the naked eye\n"
+    "SAY: BEST | It's long but super narrow. From orbit you can't pick it out by eye.\n"
+    "SAY: GREAT | China's own astronaut said he couldn't see it.\n"
+    "SAY: GOOD | Textbooks repeating it doesn't make it true.\n",
+    "POINT: THEM\nTHEM: BRILLIANT | Earth orbits the Sun, settling it\nYOU: BLUNDER | You had it backwards\n"
+    "SAY: BEST | Yeah, I had that backwards. Earth goes around the sun, my bad.\n"
+    "SAY: GREAT | Flipped it. The year part was right, though.\n",
 ]
 
 
@@ -49,13 +53,31 @@ class Canned:
         pass
 
 
-def demo(coach) -> None:
-    time.sleep(1)
-    for who, text, pause in DEMO:
-        print(f"{who:>5}: {text}", flush=True)
-        coach.hear(who, text)
-        time.sleep(pause)
-    print("That's the demo. Quit from the tray icon or with Ctrl+C.", flush=True)
+class PretendEars:
+    """Stands in for the microphone and the apps, with voices that have a loudness but no sound."""
+
+    connected = True
+    speaker = ""
+
+    def start(self) -> None:
+        pass
+
+    stop = start
+
+    def loud(self, who: str) -> float:
+        t = time.monotonic()
+        return 0.55 + 0.45 * math.sin(t * 11) * math.sin(t * 3.7) if who == self.speaker else 0.0
+
+    def script(self, coach) -> None:
+        time.sleep(5)   # the notes at the start
+        for who, text, pause in DEMO:
+            print(f"{who:>5}: {text}", flush=True)
+            self.speaker = who
+            time.sleep(0.6 + len(text) / 28)
+            self.speaker = ""
+            coach.hear(who, text)
+            time.sleep(pause)
+        print("That's the demo. Quit from the tray icon or with Ctrl+C.", flush=True)
 
 
 def check(settings: Settings) -> int:
@@ -139,7 +161,8 @@ def main(argv: list[str] | None = None) -> int:
     from .app import run   # Qt only when there's a window
 
     if args.command == "demo":
-        return run(settings, claude=Canned(), listen=False, script=demo)
+        ears = PretendEars()
+        return run(settings, claude=Canned(), ears=ears, script=ears.script)
     return run(settings)
 
 
