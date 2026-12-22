@@ -48,6 +48,14 @@ def test_larp_mode_explains_the_topic():
     assert read("KNOW: something") is None   # an explanation alone is no help
 
 
+def test_only_english_is_shown():
+    h = read("POINT: YOU\nTHEM: MISTAKE | \u03bb\u03ac\u03b8\u03bf\u03c2\nSAY: BEST | \u03ba\u03ac\u03bd\u03b5\u03b9\u03c2 \u03bb\u03ac\u03b8\u03bf\u03c2\n"
+             "SAY: GOOD | nah, Pokémon and \u03c0 are fine\nFACT: \u03bd\u03b1\u03b9")
+    assert [r.text for r in h.replies] == ["nah, Pokémon and \u03c0 are fine"]
+    assert h.them is None and h.fact == "" and h.point == "YOU"
+    assert read("SAY: BEST | \u03ba\u03ac\u03bd\u03b5\u03b9\u03c2 \u03bb\u03ac\u03b8\u03bf\u03c2") is None
+
+
 def test_forgives_markdown_quotes_and_missing_ratings():
     h = read('**POINT:** YOU (mostly)\n**THEM:** **Mistake** | nope\n**SAY:** "Trust me isn\'t a source."\n'
              'SAY: SPICY | so spicy')
