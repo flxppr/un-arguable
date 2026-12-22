@@ -50,6 +50,17 @@ def line_heat(text: str) -> float:
     return score
 
 
+QUESTION = re.compile(r"""\?\s*$ | ^\W*(so\ |wait\ |bro\ |okay\ |ok\ |and\ |then\ )*(
+    who | what | which | where | when | why | how | have\ you | did\ you | do\ you | you\ (ever|seen|watch|like|know)
+  | are\ you | is\ (it|he|she|that) | favou?rite | name\ (one|a|your)
+)\b""", re.X | re.I)
+
+
+def asks(text: str) -> bool:
+    """A question, with or without its question mark."""
+    return bool(QUESTION.search(text)) and len(text.split()) >= 3
+
+
 def pushback(line: Line, before: list[Line]) -> bool:
     """Saying no to the other side in their own words: "it's a sandwich" / "it's not a sandwich"."""
     if not NEGATION.search(line.text):

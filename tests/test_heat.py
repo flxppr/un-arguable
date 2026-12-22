@@ -1,6 +1,6 @@
 import pytest
 
-from unarguable.heat import HOT, WARM, heat
+from unarguable.heat import HOT, WARM, asks, heat
 from unarguable.transcript import THEM, YOU, Line
 
 
@@ -51,6 +51,14 @@ def test_calm_debates_are_at_least_warm(lines):
 @pytest.mark.parametrize("lines", CHAT)
 def test_normal_chat_is_not_hot(lines):
     assert score(*lines) < HOT
+
+
+def test_knows_a_question():
+    for text in ("who's your favorite one piece character", "Bro have you seen death note", "you've watched it, right?",
+                 "okay then which part is better"):
+        assert asks(text), text
+    for text in ("two on the left", "nice shot push push", "really?", "that part was insane"):
+        assert not asks(text), text
 
 
 def test_it_cools_down():
