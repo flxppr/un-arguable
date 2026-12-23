@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from typing import Callable
 
 import numpy as np
@@ -115,15 +116,15 @@ class App(Source):
 
         with ProcessCapture(pid) as cap:
             self.connected, self.error = True, ""
-            quiet = 0
+            quiet, check = 0, time.monotonic() + self.RETRY
             while not self._stop.wait(0.03):
+                if time.monotonic() >= check:   # by the clock: a closed program still sends silence
+                    if root_pid(self.exe) != pid:   # closed or restarted
+                        return
+                    check = time.monotonic() + self.RETRY
                 block = cap.read()
+                quiet = 0 if len(block) else quiet + 1
                 if len(block):
-                    quiet = 0
                     self._push(down, block)
-                    continue
-                quiet += 1
-                if quiet == 5:
+                elif quiet == 5:
                     self.loud = 0.0
-                if quiet % 100 == 0 and root_pid(self.exe) != pid:   # closed or restarted
-                    return

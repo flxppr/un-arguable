@@ -4,7 +4,7 @@ import time
 import numpy as np
 import pytest
 
-from unarguable.audio import Decimator, Source, loudness
+from unarguable.audio import App, Decimator, Source, loudness
 from unarguable.procs import root_pid, running
 
 
@@ -59,3 +59,37 @@ def test_source_reconnects_after_an_error():
         time.sleep(0.01)
     assert s.connected and s.error == "" and len(got[0]) == 160 and s.loud == 1
     s.stop()
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows")
+def test_app_follows_a_game_that_restarts(monkeypatch):
+    """Windows goes on sending silence for a program that has closed, so silence can't be the sign."""
+    pids, captured = [1], []
+
+    class Capture:
+        def __init__(self, pid):
+            captured.append(pid)
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            pass
+
+        def read(self):
+            return np.zeros((480, 2), np.float32)
+
+    monkeypatch.setattr("unarguable.procloop.ProcessCapture", Capture)
+    monkeypatch.setattr("unarguable.audio.root_pid", lambda exe: pids[0])
+    monkeypatch.setattr(App, "RETRY", 0.05)
+    app = App(lambda block: None, "game.exe").start()
+    try:
+        for pid in (1, None, 2):    # open, closed, open again
+            pids[0] = pid
+            end = time.monotonic() + 3
+            while (app.connected if pid is None else captured[-1:] != [pid]) and time.monotonic() < end:
+                time.sleep(0.01)
+            assert app.connected is False if pid is None else captured[-1] == pid
+    finally:
+        app.stop()
+    assert captured == [1, 2]
