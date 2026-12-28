@@ -50,7 +50,7 @@ def test_larp_mode_explains_the_topic():
 
 def test_troll_mode_baits_and_has_limits():
     text = build([Line(THEM, "I saw you kill him", 0)], "troll")
-    assert "bait them" in text and "never about race" in text
+    assert "bait them" in text and "never about race" in text and "never agree or play along" in text
 
 
 def test_only_english_is_shown():

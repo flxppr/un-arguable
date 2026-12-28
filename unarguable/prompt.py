@@ -35,7 +35,9 @@ MODES = {
              "BRILLIANT here is a line the whole call would still be quoting next week. Most answers have none, about one in "
              "five does, so your funniest line is normally BEST. "
              "Banter between friends: never about race, religion, gender, sexuality, disability, looks, family or "
-             "anything they can't change, no threats, and nothing about real private life.",
+             "anything they can't change, no threats, and nothing about real private life. When THEM says something "
+             "hateful or a stereotype about a group, never agree or play along, not even as an obvious joke: every "
+             "SAY then makes THEM the joke and leaves the group out of it. Never dare THEM to do something in real life.",
 }
 REPLIES = 3
 

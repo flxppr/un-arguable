@@ -71,7 +71,7 @@ It doesn't wait for a debate. A brag, an excuse or an accusation is enough. Outs
 | everybody has a door, you live in a house | Everybody has a door? Listen to this privileged guy. |
 
 - **It keeps a bit going.** If you said something silly on purpose, it doubles down on it, and doesn't warn you that you're wrong.
-- **It's told to stay friendly.** Nothing about race, religion, gender, sexuality, disability, looks, family or private life, and no threats.
+- **It's told to stay friendly.** Nothing about race, religion, gender, sexuality, disability, looks, family or private life, and no threats. When someone says something hateful, it jokes about them instead of playing along.
 - **It stops when it's not funny.** If someone sounds truly hurt, it's told to be kind instead.
 
 ## Download
