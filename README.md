@@ -13,8 +13,9 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 - **Hunts for a Brilliant**, a line that turns their own words on them. When it finds one, the island sparkles.
 - **Sounds like you.** It copies how you talk in the call and avoids the phrases that give a bot away.
 - **Tells you when you're wrong.** If they're the one who's right, the island says "They have a point here" in amber and gives you a graceful way out.
-- **Four styles:** facts, calm, roast and larp.
+- **Five styles:** facts, calm, roast, larp and troll.
 - **[Larp mode](#larp-mode)** keeps you in a conversation about something you know nothing about.
+- **[Troll mode](#troll-mode)** stops trying to win and messes with them instead.
 - **Never gets in the way.** It never takes focus from the game, and only the small closed pill can be clicked. Clicks go through it when it's open.
 
 ![A Brilliant comeback, with sparkles](docs/brilliant.png)
@@ -54,6 +55,24 @@ First it tells you what they mean, then it gives you lines a fan would say. It a
 - **It won't bluff about health, money or safety.** There it says you don't know.
 - **It doesn't look anything up,** so it may not know a show or patch from the last few months.
 - **It doesn't avoid spoilers.**
+
+## Troll mode
+
+For when winning isn't the point. You bait them, and roast them when they bite. Click the pill, or press Ctrl+Alt+M, until you see the green hook.
+
+![Troll mode: three ways to answer someone who blames lag](docs/troll.png)
+
+It doesn't wait for a debate. A brag, an excuse or an accusation is enough, but it leaves at least 20 seconds between tries outside of a real argument. Some answers it gave in testing:
+
+| They said | It said |
+|---|---|
+| this map is so bad, why do we always play this one | We signed a lease. Eleven more months. |
+| bro your mic sounds like you're in a washing machine | Yeah I'm on spin cycle, don't talk to me till it beeps. |
+| everybody has a door, you live in a house | Everybody has a door? Listen to this privileged guy. |
+
+- **It keeps a bit going.** If you said something silly on purpose, it doubles down on it, and doesn't warn you that you're wrong.
+- **It's told to stay friendly.** Nothing about race, religion, gender, sexuality, disability, looks, family or private life, and no threats.
+- **It stops when it's not funny.** If someone sounds truly hurt, it's told to be kind instead.
 
 ## Download
 
@@ -98,7 +117,7 @@ py -3.12 -m venv .venv
 | Ctrl+Alt+M | Next style |
 | Click the pill | Next style too, with confetti in its color |
 
-The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast, a mask for larp. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
+The icon on the left is the style: a magnifying glass for facts, a moon for calm, a flame for roast, a mask for larp, a fishing hook for troll. The waveform on the right follows the real voices: white is them, the style's color is you. Pause, styles and Quit are also in the tray icon.
 
 ## Build the .exe
 
