@@ -28,6 +28,7 @@ class Coach:
 
     GAP = 6.0            # seconds between automatic questions in a debate
     WARM_GAP = 30.0      # and at least this long when it's only a maybe
+    TROLL_GAP = 20.0     # in troll mode anything they say will do, but not all the time
     MAX_GAP = 60.0       # it backs off to this when the answers keep being "no debate"
     ENGAGED = 45.0       # after a real one, any follow-up counts for this long
     CONTEXT = 90.0       # seconds of conversation shown to Claude
@@ -74,6 +75,8 @@ class Coach:
             return False
         if self.mode == "larp" and asks(text):
             return True    # being asked about something you don't know is the moment it's for
+        if self.mode == "troll" and waited >= self.TROLL_GAP and len(text.split()) >= 5:
+            return True    # no debate needed, just something to play with
         level = heat(self.transcript.recent(now=now), now)
         engaged = now - self._last_debate < self.ENGAGED
         return level >= HOT or (level >= WARM and (engaged or waited >= self.WARM_GAP))

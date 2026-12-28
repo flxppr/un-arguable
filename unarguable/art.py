@@ -11,7 +11,7 @@ from .ratings import Rating
 
 WHITE = QColor(255, 255, 255)
 MODE_COLORS = {"facts": QColor("#6FB1FF"), "calm": QColor("#7FDBB6"), "roast": QColor("#FF7F4D"),
-               "larp": QColor("#B79CFF")}
+               "larp": QColor("#B79CFF"), "troll": QColor("#C8F04B")}
 
 
 def outline(r: QRectF, radius: float) -> QPainterPath:
@@ -78,7 +78,8 @@ def badge(p: QPainter, box: QRectF, rating: Rating) -> None:
 
 
 def mode_icon(p: QPainter, center: QPointF, mode: str, size: float = 15, alpha: float = 1) -> None:
-    """A magnifying glass for facts, a moon for calm, a flame for roast, a theater mask for larp."""
+    """A magnifying glass for facts, a moon for calm, a flame for roast, a theater mask for larp,
+    a fishing hook for troll."""
     p.save()
     p.setOpacity(p.opacity() * alpha)
     p.translate(center)
@@ -108,6 +109,16 @@ def mode_icon(p: QPainter, center: QPointF, mode: str, size: float = 15, alpha: 
         holes.quadTo(0, 4.4, 3.4, 2.9)
         holes.quadTo(0, 7.4, -3.4, 2.9)
         p.drawPath(mask.subtracted(holes))
+    elif mode == "troll":
+        p.setPen(QPen(color, 2.2, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.setBrush(Qt.BrushStyle.NoBrush)
+        p.drawEllipse(QPointF(2.8, -5.6), 1.7, 1.7)
+        hook = QPainterPath(QPointF(2.8, -3.7))
+        hook.lineTo(2.8, 2.6)
+        hook.cubicTo(2.8, 8.4, -5.4, 8.4, -5.4, 2.6)
+        hook.lineTo(-5.4, -0.6)
+        hook.lineTo(-2.6, 2)       # the barb
+        p.drawPath(hook)
     else:
         flame = QPainterPath(QPointF(0.8, -8))
         flame.cubicTo(1.4, -4.4, 6, -2.4, 6, 2.2)

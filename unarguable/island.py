@@ -179,7 +179,7 @@ class Island(QWidget):
     # layout -------------------------------------------------------------------------
     def _layout(self, h: Help) -> list[Row]:
         rows = []
-        if h.you_are_wrong and h.replies:
+        if h.you_are_wrong and h.replies and self.mode != "troll":   # there it's on purpose
             rows.append(Row("wrong", "They have a point here", SMALL, AMBER, 0))
 
         def claim(key: str, whose: str, verdict: Verdict | None) -> None:

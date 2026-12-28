@@ -90,6 +90,14 @@ def test_the_explainer_comes_before_the_lines(qt):
     assert island.rows[0].label == "Them: Blunder" and island.rows[1].icon == "larp"
 
 
+def test_being_wrong_on_purpose_gets_no_warning(qt):
+    wrong = Help(SHORT.replies, point="THEM")
+    for mode, keys in (("roast", ["wrong", "say0"]), ("troll", ["say0"])):
+        island = Island(mode=mode)
+        island.show_help(wrong)
+        assert [row.key for row in island.rows] == keys
+
+
 def test_widens_while_someone_talks(qt):
     island = Island()
     island.set_sound(True, 0, 0.8)
@@ -140,7 +148,7 @@ def test_clicking_the_closed_pill(qt):
 
 def test_changing_the_style_throws_confetti_that_ends(qt):
     island = Island()
-    for mode in ("calm", "roast", "larp", "facts", "calm", "roast"):   # clicking like mad
+    for mode in ("calm", "roast", "larp", "troll", "facts", "calm", "roast"):   # clicking like mad
         island.set_mode(mode)
     assert len(island._thrown) == 4
     colors = {piece.color.name() for piece in island._thrown[-1][1]}

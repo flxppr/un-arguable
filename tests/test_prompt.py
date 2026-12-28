@@ -48,6 +48,11 @@ def test_larp_mode_explains_the_topic():
     assert read("KNOW: something") is None   # an explanation alone is no help
 
 
+def test_troll_mode_baits_and_has_limits():
+    text = build([Line(THEM, "I saw you kill him", 0)], "troll")
+    assert "bait them" in text and "never about race" in text
+
+
 def test_only_english_is_shown():
     h = read("POINT: YOU\nTHEM: MISTAKE | \u03bb\u03ac\u03b8\u03bf\u03c2\nSAY: BEST | \u03ba\u03ac\u03bd\u03b5\u03b9\u03c2 \u03bb\u03ac\u03b8\u03bf\u03c2\n"
              "SAY: GOOD | nah, Pokémon and \u03c0 are fine\nFACT: \u03bd\u03b1\u03b9")

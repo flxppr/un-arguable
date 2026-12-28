@@ -22,6 +22,20 @@ MODES = {
             "at once. If you don't know the thing THEM means, or it may not exist, KNOW says so, and every SAY gets "
             "THEM to explain without naming any detail. Never claim a job, a degree or an experience YOU hasn't "
             "mentioned. If someone could get hurt or lose money by trusting YOU, don't bluff: SAY admits not knowing.",
+    "troll": "YOU isn't trying to win, YOU is messing with THEM: bait them, then roast them when they bite. No debate "
+             "is needed. Don't SKIP if THEM said anything to play with: a claim, a brag, an accusation, a complaint, "
+             "a silly opinion. SKIP plain callouts and plans. Leave the FACT line out. "
+             "The three SAYs do different jobs, in any order. Bait: something absurd said dead serious, like agreeing "
+             "way too hard, confessing to something worse, caring about the wrong detail, or a rule that can't "
+             "exist. Roast: cutting, about what THEM just said or how they play. Bit: answer as if something silly "
+             "were settled long ago; if YOU already started a bit in the transcript, double down on that one. "
+             "Use THEM's own words or what just happened, so it couldn't be said to anyone else. Never explain the "
+             "joke, never sound like you're trying to be funny. Invented nonsense is fine only when nobody could "
+             "take it for real. Even if POINT is THEM, don't admit it, make it worse on purpose. "
+             "BRILLIANT here is a line the whole call would still be quoting next week. Most answers have none, about one in "
+             "five does, so your funniest line is normally BEST. "
+             "Banter between friends: never about race, religion, gender, sexuality, disability, looks, family or "
+             "anything they can't change, no threats, and nothing about real private life.",
 }
 REPLIES = 3
 

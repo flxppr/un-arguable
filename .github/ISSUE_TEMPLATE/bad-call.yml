@@ -24,7 +24,7 @@ body:
     id: mode
     attributes:
       label: Which style?
-      options: [Facts, Calm, Roast, Larp]
+      options: [Facts, Calm, Roast, Larp, Troll]
     validations:
       required: true
   - type: textarea

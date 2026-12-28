@@ -124,6 +124,23 @@ def test_larp_mode_helps_when_you_are_asked_something(setup):
     assert len(claude.asked) == 1        # still not every second
 
 
+def test_troll_mode_needs_no_debate_but_waits_in_between(setup):
+    brag = "i swear i'm the best shot in this lobby"
+    coach, claude, clock, events = setup(ANSWER, mode="troll")
+    coach.hear(THEM, "two on the left")     # too short to play with
+    time.sleep(0.05)
+    assert claude.asked == []
+    coach.hear(THEM, brag)
+    assert wait(lambda: coach.said)
+    clock.now += Coach.GAP + 1
+    coach.hear(THEM, "okay now we go to the other building")
+    time.sleep(0.05)
+    assert len(claude.asked) == 1
+    clock.now += Coach.TROLL_GAP
+    coach.hear(THEM, brag)
+    assert wait(lambda: len(claude.asked) == 2)
+
+
 def test_not_asked_again_right_away(setup):
     coach, claude, clock, events = setup(ANSWER)
     argue(coach, clock)
@@ -167,6 +184,6 @@ def test_errors_are_shown_and_slow_it_down(setup):
 
 def test_modes_go_around(setup):
     coach, claude, clock, events = setup(ANSWER)
-    for _ in range(4):
+    for _ in range(5):
         coach.next_mode()
-    assert [v for _, v in events] == ["calm", "roast", "larp", "facts"]
+    assert [v for _, v in events] == ["calm", "roast", "larp", "troll", "facts"]
