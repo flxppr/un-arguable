@@ -41,6 +41,7 @@ The full license texts of the Python packages are in the "licenses" folder.
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-The speech models aren't included. The first start downloads them from
-https://github.com/k2-fsa/sherpa-onnx/releases: Parakeet TDT 0.6B v3 by NVIDIA
-(CC-BY-4.0) and Silero VAD (MIT).
+The speech models aren't included. The first start downloads them: Parakeet TDT
+0.6B v3 by NVIDIA (CC-BY-4.0), converted for sherpa-onnx, from
+https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8,
+and Silero VAD (MIT) from https://github.com/k2-fsa/sherpa-onnx/releases.

@@ -105,7 +105,7 @@ def check(settings: Settings) -> int:
         signed_in = '"loggedIn": true' in status
         say(signed_in, "Claude sign-in" if signed_in else "Claude sign-in: run `claude` once and sign in")
     say(True if models.present() else None,
-        "speech model" + ("" if models.present() else ": downloads on first start (490 MB)"))
+        "speech model" + ("" if models.present() else ": downloads on first start (670 MB)"))
     try:
         from . import procloop  # noqa: F401
         import soundcard as sc
