@@ -75,8 +75,13 @@ class Coach:
             return False
         if self.mode == "larp" and asks(text):
             return True    # being asked about something you don't know is the moment it's for
-        if self.mode == "troll" and waited >= self.TROLL_GAP and len(text.split()) >= 5:
-            return True    # no debate needed, just something to play with
+        if self.mode == "troll":
+            # The more of the hour's questions are used, the longer the wait. Without it a loud lobby
+            # uses them all up in 20 minutes and gets nothing for the next 40.
+            if waited < 2 * 3600 * len(self._autos) / self.per_hour ** 2:
+                return False
+            if waited >= self.TROLL_GAP and len(text.split()) >= 5:
+                return True    # no debate needed, just something to play with
         level = heat(self.transcript.recent(now=now), now)
         engaged = now - self._last_debate < self.ENGAGED
         return level >= HOT or (level >= WARM and (engaged or waited >= self.WARM_GAP))

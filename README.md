@@ -62,7 +62,7 @@ For when winning isn't the point. You bait them, and roast them when they bite. 
 
 ![Troll mode: three ways to answer someone who blames lag](docs/troll.png)
 
-It doesn't wait for a debate. A brag, an excuse or an accusation is enough, but it leaves at least 20 seconds between tries outside of a real argument. Some answers it gave in testing:
+It doesn't wait for a debate. A brag, an excuse or an accusation is enough. Outside of a real argument it leaves at least 20 seconds between tries, and more after a busy few minutes, so a loud lobby doesn't use up the [hourly limit](#settings). Some answers it gave in testing:
 
 | They said | It said |
 |---|---|

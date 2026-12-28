@@ -141,6 +141,17 @@ def test_troll_mode_needs_no_debate_but_waits_in_between(setup):
     assert wait(lambda: len(claude.asked) == 2)
 
 
+def test_troll_mode_lasts_the_whole_hour_in_a_loud_lobby(setup):
+    coach, claude, clock, events = setup(ANSWER, mode="troll")
+    asked = []
+    coach._request = lambda kind: (asked.append(clock.now), coach._answer(False))   # right here, not on its thread
+    for _ in range(900):          # someone brags every four seconds, for an hour
+        clock.now += 4
+        coach.hear(THEM, "i swear i'm the best shot in this lobby")
+    silences = [b - a for a, b in zip(asked, [*asked[1:], clock.now])]
+    assert max(silences) < 150 and 30 < len(asked) <= coach.per_hour
+
+
 def test_not_asked_again_right_away(setup):
     coach, claude, clock, events = setup(ANSWER)
     argue(coach, clock)
