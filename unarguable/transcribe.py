@@ -11,6 +11,7 @@ import logging
 import queue
 import re
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
 import numpy as np
@@ -41,9 +42,11 @@ class Recognizer:
 
 
 class Listener:
-    """One side of the conversation. Feed it 16 kHz mono; `on_text(text)` gets each utterance."""
+    """One side of the conversation. Feed it 16 kHz mono; `on_text(text, voice, seconds)` gets each utterance.
+    `who`, if there is one, says whose voice it was."""
 
-    def __init__(self, recognize: Callable[[np.ndarray], str], on_text: Callable[[str], None]):
+    def __init__(self, recognize: Callable[[np.ndarray], str], on_text: Callable[[str, str, float], None],
+                 who: Callable[[np.ndarray], str] | None = None):
         import sherpa_onnx as so
 
         vc = so.VadModelConfig()
@@ -54,7 +57,8 @@ class Listener:
         vc.silero_vad.threshold = 0.5
         vc.sample_rate = RATE
         self._vad = so.VoiceActivityDetector(vc, buffer_size_in_seconds=30)
-        self._recognize, self._on_text = recognize, on_text
+        self._recognize, self._on_text, self._who = recognize, on_text, who
+        self._beside = ThreadPoolExecutor(1, "who") if who else None
         self._q: queue.Queue = queue.Queue(maxsize=1000)
         self._buf = np.zeros(0, np.float32)
         self.talking = False
@@ -70,6 +74,8 @@ class Listener:
     def stop(self) -> None:
         self._q.put(None)
         self._thread.join(3)
+        if self._beside:
+            self._beside.shutdown(wait=False)
 
     def _run(self) -> None:
         while (chunk := self._q.get()) is not None:
@@ -82,8 +88,20 @@ class Listener:
                 seg = np.array(self._vad.front.samples, np.float32)
                 self._vad.pop()
                 try:
-                    text = self._recognize(seg)
-                    if len(re.sub(r"\W", "", text)) >= 2:
-                        self._on_text(text)
+                    self._utterance(seg)
                 except Exception:
                     log.exception("couldn't transcribe that one")
+
+    def _utterance(self, seg: np.ndarray) -> None:
+        # both at the same time, so knowing whose voice it is doesn't make the answer come later
+        voice = self._beside.submit(self._who, seg) if self._beside else None
+        text = self._recognize(seg)
+        if len(re.sub(r"\W", "", text)) < 2:
+            return
+        letter = ""
+        if voice:
+            try:
+                letter = voice.result(2)
+            except Exception:
+                log.exception("couldn't tell whose voice that was")
+        self._on_text(text, letter, len(seg) / RATE)

@@ -52,7 +52,16 @@ def test_what_a_stopped_download_left_is_not_a_model(shop):
     assert [p.name for p in root.iterdir()] == ["big"]
 
 
-def test_the_speech_model_comes_from_a_fixed_version():
-    _, source, files = models.MODELS["asr"]
-    assert re.fullmatch(r"https://huggingface\.co/.+/resolve/[0-9a-f]{40}/", source)   # not "main", which moves
+def test_it_works_without_the_extra_models(shop, monkeypatch):
+    site, root = shop
+    monkeypatch.setitem(models.MODELS, "voices", ("voice.onnx", "nowhere:/", {"voice.onnx": (1, "0" * 64)}))
+    for name in ("vad", "asr"):
+        models.ensure(name, root, site.as_uri() + "/")
+    assert models.present(root) and not (root / "voice.onnx").exists()
+
+
+def test_the_models_come_from_fixed_versions():
+    _, _, files = models.MODELS["asr"]
+    for name in ("asr", *models.EXTRA):   # not "main", which moves
+        assert re.fullmatch(r"https://huggingface\.co/.+/resolve/[0-9a-f]{40}/", models.MODELS[name][1])
     assert {"encoder.int8.onnx", "decoder.int8.onnx", "joiner.int8.onnx", "tokens.txt"} == set(files)

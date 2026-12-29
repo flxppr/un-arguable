@@ -53,6 +53,12 @@ def test_troll_mode_baits_and_has_limits():
     assert "bait them" in text and "never about race" in text
 
 
+def test_letters_tell_people_apart_but_stay_secret():
+    text = build([Line(THEM, "prove it", 0, "B"), Line(THEM, "yeah", 1), Line(YOU, "ok", 2)])
+    assert "THEM B: prove it" in text and "THEM: yeah" in text and "YOU: ok" in text
+    assert "never write one in your answer" in SYSTEM
+
+
 def test_only_english_is_shown():
     h = read("POINT: YOU\nTHEM: MISTAKE | \u03bb\u03ac\u03b8\u03bf\u03c2\nSAY: BEST | \u03ba\u03ac\u03bd\u03b5\u03b9\u03c2 \u03bb\u03ac\u03b8\u03bf\u03c2\n"
              "SAY: GOOD | nah, Pokémon and \u03c0 are fine\nFACT: \u03bd\u03b1\u03b9")

@@ -15,6 +15,7 @@ class Line:
     who: str
     text: str
     at: float = field(default_factory=time.monotonic)
+    voice: str = ""      # a letter that tells the others apart, if it could tell
 
 
 def words(text: str) -> list[str]:
@@ -33,9 +34,9 @@ class Transcript:
         self._lines: list[Line] = []
         self._lock = threading.Lock()
 
-    def add(self, who: str, text: str, at: float | None = None) -> Line | None:
+    def add(self, who: str, text: str, at: float | None = None, voice: str = "") -> Line | None:
         """Keep a line. None if it was only the speakers leaking into the mic."""
-        line = Line(who, " ".join(text.split()), time.monotonic() if at is None else at)
+        line = Line(who, " ".join(text.split()), time.monotonic() if at is None else at, voice)
         with self._lock:
             near = [o for o in self._lines
                     if o.who != who and line.at - o.at <= self.echo_seconds and same_words(o.text, line.text)]

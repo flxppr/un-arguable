@@ -198,3 +198,24 @@ def test_modes_go_around(setup):
     for _ in range(5):
         coach.next_mode()
     assert [v for _, v in events] == ["calm", "roast", "larp", "troll", "facts"]
+
+
+def test_older_lines_come_along_only_from_whoever_spoke_last(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    coach.hear(THEM, "I never blame lag", "A")
+    coach.hear(THEM, "the roof is clear", "B")
+    clock.now += Coach.CONTEXT + 10
+    coach.hear(THEM, "that was so much lag", "A")
+    coach.help_now()
+    assert wait(lambda: claude.asked)
+    assert "THEM A: I never blame lag" in claude.asked[0] and "roof" not in claude.asked[0]
+    clock.now += Coach.CONTEXT + 10          # nobody said anything for a while
+    assert coach._context() == []
+
+
+def test_pausing_makes_the_extras_forget_too(setup):
+    coach, claude, clock, events = setup(ANSWER)
+    forgot = []
+    coach.forget.append(lambda: forgot.append(True))
+    coach.toggle_pause()
+    assert forgot == [True]

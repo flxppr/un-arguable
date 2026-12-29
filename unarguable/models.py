@@ -1,4 +1,4 @@
-"""The two speech models, downloaded once into ~/.un-arguable/models.
+"""The models it listens with, downloaded once into ~/.un-arguable/models.
 
 After that nothing here touches the network: your voice chat is transcribed
 on this PC and the audio is never saved.
@@ -21,6 +21,8 @@ SILERO = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
 # the expected one is refused, so with a link that follows along new installs would stop working.
 PARAKEET = ("https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8/resolve/"
             "47ae16ffe8296c615b38407145d645adf5f9e8c0/")
+VOICES = ("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/"
+          "7829dca2f727a909e19d85983779c16db91a8f98/")
 MODELS = {   # name -> (what it becomes, where it's from, {file: (bytes, SHA-256)})
     "vad": ("silero_vad.onnx", SILERO, {
         "silero_vad.onnx": (643_854, "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
@@ -31,12 +33,17 @@ MODELS = {   # name -> (what it becomes, where it's from, {file: (bytes, SHA-256
         "joiner.int8.onnx": (6_355_277, "cbd02f3696e9944970111fb439d9c3fd365a80374565f13f2b9c7007d253fc98"),
         "tokens.txt": (93_939, "d58544679ea4bc6ac563d1f545eb7d474bd6cfa467f0a6e2c1dc1c7d37e3c35d"),
     }),
+    "voices": ("wespeaker_en_voxceleb_resnet34_LM.onnx", VOICES, {
+        "wespeaker_en_voxceleb_resnet34_LM.onnx":
+            (26_530_589, "ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b"),
+    }),
 }
+EXTRA = {"voices": "voice"}   # it still works without this one, and it can be turned off
 
 
 def present(root: Path | None = None) -> bool:
     root = root or HOME / "models"
-    return all((root / local).exists() for local, _, _ in MODELS.values())
+    return all((root / local).exists() for name, (local, _, _) in MODELS.items() if name not in EXTRA)
 
 
 def ensure(name: str, root: Path | None = None, base: str | None = None,
@@ -63,7 +70,7 @@ def ensure(name: str, root: Path | None = None, base: str | None = None,
                     done += len(chunk)
                     if (percent := done * 100 // total) != told:
                         told = percent
-                        tell(f"Getting the speech model: {percent}%")
+                        tell(f"Getting the {EXTRA.get(name, 'speech')} model: {percent}%")
             if digest.hexdigest() != sha256:
                 raise RuntimeError(f"{file} isn't the file this version expects (SHA-256 {digest.hexdigest()})")
         (coming / local if local in files else coming).rename(target)

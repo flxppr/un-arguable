@@ -105,7 +105,7 @@ def check(settings: Settings) -> int:
         signed_in = '"loggedIn": true' in status
         say(signed_in, "Claude sign-in" if signed_in else "Claude sign-in: run `claude` once and sign in")
     say(True if models.present() else None,
-        "speech model" + ("" if models.present() else ": downloads on first start (670 MB)"))
+        "speech model" + ("" if models.present() else ": downloads on first start (700 MB)"))
     try:
         from . import procloop  # noqa: F401
         import soundcard as sc
@@ -126,10 +126,11 @@ def try_it(settings: Settings, talk: list[str]) -> int:
     lines = []
     for item in talk:
         who, sep, text = item.partition(":")
-        if not sep or who.strip().lower() not in (YOU, THEM):
-            print(f"start each line with you: or them: (got {item!r})")
+        who, _, voice = who.strip().lower().partition(" ")
+        if not sep or who not in (YOU, THEM) or len(voice) > 1:
+            print(f"start each line with you: or them:, or them a: and them b: for two people (got {item!r})")
             return 2
-        lines.append(Line(who.strip().lower(), text.strip()))
+        lines.append(Line(who, text.strip(), voice=voice.upper()))
     claude = Claude(SYSTEM, settings.model)
     try:
         claude.warm()

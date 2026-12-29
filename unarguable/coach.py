@@ -12,7 +12,7 @@ from . import prompt
 from .claude import ClaudeError
 from .heat import HOT, WARM, asks, heat
 from .prompt import MODES, Help
-from .transcript import THEM, Transcript
+from .transcript import THEM, Line, Transcript
 
 log = logging.getLogger(__name__)
 
@@ -40,6 +40,7 @@ class Coach:
         self.paused = False
         self.transcript = Transcript()
         self.said: deque[str] = deque(maxlen=6)
+        self.forget: list[Callable[[], None]] = [self.transcript.clear, self.said.clear]   # what pausing drops
         self.gap = self.GAP
         self._last_auto = self._last_debate = float("-inf")
         self._autos: deque[float] = deque()
@@ -59,10 +60,10 @@ class Coach:
         self.transcript.clear()
 
     # what comes in ------------------------------------------------------------------
-    def hear(self, who: str, text: str) -> None:
+    def hear(self, who: str, text: str, voice: str = "", seconds: float = 0.0) -> None:
         if self.paused:
             return
-        line = self.transcript.add(who, text, self.clock())
+        line = self.transcript.add(who, text, self.clock(), voice)
         if line and who == THEM and self.should_ask(line.text):   # they made a point; never while you talk
             self._request("auto")
 
@@ -94,8 +95,8 @@ class Coach:
     def toggle_pause(self) -> None:
         """Paused means deaf: nothing is kept, and what was heard is dropped."""
         self.paused = not self.paused
-        self.transcript.clear()
-        self.said.clear()
+        for forget in self.forget:
+            forget()
         self.on_event("paused", self.paused)
 
     def next_mode(self) -> None:
@@ -107,6 +108,15 @@ class Coach:
         self.on_event("mode", mode)
 
     # what goes out ------------------------------------------------------------------
+    def _context(self) -> list[Line]:
+        """What Claude gets to see: the last bit of the conversation, and whatever else whoever spoke last said
+        in the last few minutes. People contradict themselves."""
+        now = self.clock()
+        lines = self.transcript.recent(now=now)
+        fresh = [line for line in lines if now - line.at <= self.CONTEXT]
+        last = next((line.voice for line in reversed(fresh) if line.who == THEM), "")
+        return [line for line in lines if now - line.at <= self.CONTEXT or (last and line.voice == last)]
+
     def _request(self, kind: str) -> None:
         with self._cond:
             if self._want != "asked":
@@ -130,7 +140,7 @@ class Coach:
                 self.on_event("error", "Something broke, see the log")
 
     def _answer(self, asked: bool) -> None:
-        lines = self.transcript.recent(self.CONTEXT, self.clock())
+        lines = self._context()
         if not lines:
             self.on_event("error", "Haven't heard anything yet")
             return

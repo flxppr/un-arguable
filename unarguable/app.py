@@ -21,6 +21,7 @@ from .island import Island
 from .prompt import MODES, SYSTEM
 from .settings import Settings
 from .transcript import THEM, YOU
+from .voices import VoicePrint, Voices
 
 log = logging.getLogger(__name__)
 
@@ -42,21 +43,37 @@ class Ears:
         from .transcribe import Listener, Recognizer
 
         for name in models.MODELS:
-            models.ensure(name, tell=self.tell)
+            if name not in models.EXTRA:
+                models.ensure(name, tell=self.tell)
         recognize = Recognizer()
+        voices = self._extra("voices", lambda: Voices(VoicePrint()))
+        if voices:
+            self.coach.forget.append(voices.forget)
 
-        def add(who, make):
-            listener = Listener(recognize, lambda text: self._heard(who, text))
+        def add(who, make, exe=""):
+            listener = Listener(recognize, lambda text, voice, seconds: self._heard(who, text, voice, seconds),
+                                (lambda seg: voices.who(exe, seg)) if voices and exe else None)
             source = make(lambda block: None if self.coach.paused else listener.feed(block))
             self.sources.append((who, source.start(), listener))
 
         add(YOU, lambda feed: Mic(feed, self.settings.mic))
         for exe in self.settings.apps:
-            add(THEM, lambda feed, exe=exe: App(feed, exe))
+            add(THEM, lambda feed, exe=exe: App(feed, exe), exe)
 
-    def _heard(self, who: str, text: str) -> None:
-        log.debug("%s: %s", who, text)
-        self.coach.hear(who, text)
+    def _extra(self, name: str, make):
+        """Something it can do without. If its model can't be had right now, everything else still works."""
+        if not getattr(self.settings, name):
+            return None
+        try:
+            models.ensure(name, tell=self.tell)
+            return make()
+        except Exception as e:
+            log.warning("going on without %s: %s", name, e)
+            return None
+
+    def _heard(self, who: str, text: str, voice: str, seconds: float) -> None:
+        log.debug("%s: %s", f"{who} {voice}".rstrip(), text)
+        self.coach.hear(who, text, voice, seconds)
 
     @property
     def connected(self) -> bool:
