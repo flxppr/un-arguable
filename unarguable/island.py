@@ -29,6 +29,7 @@ IDLE, TALKING = (96.0, 30.0), (128.0, 34.0)
 WHITE, SOFT, FAINT = QColor(255, 255, 255), QColor(255, 255, 255, 170), QColor(255, 255, 255, 70)
 AMBER, BLACK = QColor(255, 184, 77), QColor(0, 0, 0)
 WRAP = Qt.TextFlag.TextWordWrap
+NOTE_SIDES = 52                           # a note's icon on the left and some air on the right
 
 
 def font(size: int, weight=QFont.Weight.Normal) -> QFont:
@@ -214,8 +215,10 @@ class Island(QWidget):
     def target(self) -> tuple[float, float]:
         if self.rows:
             return float(OPEN_WIDTH), self.rows[-1].y + self.rows[-1].height + 16
-        if self.note:
-            return min(OPEN_WIDTH, QFontMetricsF(SMALL).horizontalAdvance(self.note) + 62), 36.0
+        if self.note:   # on one line if it fits, else on as many as it needs
+            wide = min(float(OPEN_WIDTH), QFontMetricsF(SMALL).horizontalAdvance(self.note) + 62)
+            text = QFontMetricsF(SMALL).boundingRect(QRectF(0, 0, wide - NOTE_SIDES, 1000), WRAP, self.note)
+            return wide, max(36.0, text.height() + 18)
         return TALKING if self._talking() or self.thinking else IDLE
 
     def _talking(self) -> bool:
@@ -316,7 +319,9 @@ class Island(QWidget):
         if self.note:
             p.setFont(SMALL)
             p.setPen(WHITE)
-            p.drawText(shape.adjusted(36, 0, -8, 0), Qt.AlignmentFlag.AlignVCenter, self.note)
+            # laid out for the open size, so the words don't jump around while it opens
+            box = QRectF(shape.left() + 36, shape.top(), self.target()[0] - NOTE_SIDES, shape.height())
+            p.drawText(box, Qt.AlignmentFlag.AlignVCenter | WRAP, self.note)
             return
         right = QPointF(shape.right() - 25, mid)
         if self.paused:

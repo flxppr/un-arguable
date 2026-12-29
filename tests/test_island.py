@@ -122,6 +122,20 @@ def test_a_note_does_not_close_help_that_came_after(qt):
     assert island.help is not None
 
 
+def test_a_long_note_is_never_cut_off(qt):
+    def picture(note):
+        island = Island()
+        island.show_note(note, 60_000)
+        assert settled(island)
+        return island.target(), island.grab().toImage()
+
+    words = "word " * 38                      # with the end, the 200 characters an error can have
+    (wide, tall), end = picture(words + "the end")
+    assert wide == OPEN_WIDTH and tall > 36
+    assert end != picture(words + "t")[1]     # its last words can be seen
+    assert picture("Calm")[0][1] == 36        # a short one looks like it always did
+
+
 def test_never_takes_clicks_or_focus(qt):
     flags = Island().windowFlags()
     assert flags & Qt.WindowType.WindowTransparentForInput and flags & Qt.WindowType.WindowDoesNotAcceptFocus

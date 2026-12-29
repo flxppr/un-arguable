@@ -114,7 +114,7 @@ class Window(QObject):
         elif kind == "quiet":
             island.set_thinking(False)
         elif kind == "error":
-            island.show_note(value, 5000)
+            island.show_note(value, 8000)
         elif kind == "note":
             island.show_note(value)
         elif kind == "progress":
@@ -168,7 +168,7 @@ def run(settings: Settings, claude=None, ears=None, script=None) -> int:
             bridge.event.emit("error", str(e))
         except Exception as e:
             log.exception("couldn't start listening")
-            bridge.event.emit("error", f"Can't listen: {e}"[:70])
+            bridge.event.emit("error", f"Can't listen: {e}"[:200])
 
     threading.Thread(target=prepare, name="prepare", daemon=True).start()
     if script:
