@@ -4,6 +4,7 @@ import pytest
 
 from unarguable.claude import ClaudeError
 from unarguable.coach import Coach
+from unarguable.laughs import Landed
 from unarguable.transcript import THEM, YOU
 
 ANSWER = ("POINT: YOU\nTHEM: MISTAKE | Too narrow to see\nSAY: BEST | Nah, that's a myth.\n"
@@ -42,11 +43,12 @@ def wait(check, seconds=2):
 
 
 @pytest.fixture
-def setup():
+def setup(tmp_path):
     made = []
 
     def make(*answers, **kw):
         events, clock, claude = [], Clock(), FakeClaude(*answers)
+        kw.setdefault("landed", Landed(tmp_path / "landed.json"))   # never your own
         coach = Coach(claude, lambda k, v: events.append((k, v)), clock=clock, **kw).start()
         made.append(coach)
         return coach, claude, clock, events
@@ -198,6 +200,44 @@ def test_modes_go_around(setup):
     for _ in range(5):
         coach.next_mode()
     assert [v for _, v in events] == ["calm", "roast", "larp", "troll", "facts"]
+
+
+class FakeLaughs:
+    def __init__(self):
+        self.after_lines = []
+
+    def after(self, line, seconds):
+        self.after_lines.append((line, seconds))
+
+
+def test_saying_its_line_makes_it_listen_for_a_laugh(setup):
+    coach, claude, clock, events = setup(ANSWER, mode="roast")
+    coach.laughs = FakeLaughs()
+    coach.hear(YOU, "nah that's a myth", seconds=1.5)      # nothing was suggested yet
+    argue(coach, clock)
+    assert wait(lambda: coach.said)
+    coach.hear(YOU, "textbooks aren't proof man", seconds=1.8)
+    clock.now += Coach.SAID_WITHIN + 1
+    coach.hear(YOU, "textbooks aren't proof", seconds=1.6)  # too long ago to be a reply
+    assert coach.laughs.after_lines == [("Textbooks aren't proof.", 1.8)]
+
+
+def test_it_learns_from_what_got_a_laugh(setup):
+    coach, claude, clock, events = setup(ANSWER, mode="roast")
+    argue(coach, clock)
+    assert wait(lambda: coach.said)
+    coach.laugh("Textbooks aren't proof."), coach.laugh("Textbooks aren't proof.")   # one laugh, heard twice
+    assert [v for k, v in events if k == "laugh"] == [1]
+    coach.said.clear()                       # so it can only come from what landed
+    coach.help_now()
+    assert wait(lambda: len(claude.asked) == 2)
+    assert "real laughs" in claude.asked[1] and "Textbooks aren't proof." in claude.asked[1]
+    assert "real laughs" not in claude.asked[0]
+    coach.set_mode("calm")
+    coach.said.clear()
+    coach.help_now()
+    assert wait(lambda: len(claude.asked) == 3)
+    assert "real laughs" not in claude.asked[2]   # every style has its own
 
 
 def test_older_lines_come_along_only_from_whoever_spoke_last(setup):

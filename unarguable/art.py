@@ -136,6 +136,31 @@ def mode_icon(p: QPainter, center: QPointF, mode: str, size: float = 15, alpha: 
     p.restore()
 
 
+LAUGH = QColor("#FFD34D")
+
+
+def laugh(p: QPainter, center: QPointF, size: float = 17) -> None:
+    """A face that's laughing, for when they did."""
+    p.save()
+    p.translate(center)
+    p.scale(size / 16, size / 16)
+    dark = QColor("#4A3200")
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(LAUGH)
+    p.drawEllipse(QPointF(0, 0), 7.8, 7.8)
+    p.setPen(QPen(dark, 1.4, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+    p.setBrush(Qt.BrushStyle.NoBrush)
+    for side in (-1, 1):   # squeezed shut
+        p.drawPolyline([QPointF(side * 4.9, -3.4), QPointF(side * 2.0, -1.9), QPointF(side * 4.9, -0.6)])
+    mouth = QPainterPath(QPointF(-4.6, 1.1))
+    mouth.lineTo(4.6, 1.1)
+    mouth.cubicTo(4.4, 7.4, -4.4, 7.4, -4.6, 1.1)
+    p.setPen(Qt.PenStyle.NoPen)
+    p.setBrush(dark)
+    p.drawPath(mouth)
+    p.restore()
+
+
 BARS = ((0.5, 9.1, 0.0), (0.9, 12.3, 1.9), (1.0, 10.2, 4.1), (0.75, 13.4, 2.7), (0.45, 9.7, 5.3))  # height, speed, phase
 
 

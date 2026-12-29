@@ -16,8 +16,9 @@ def test_only_changes_are_saved(tmp_path):
 
 def test_the_extras_can_be_turned_off(tmp_path):
     path = tmp_path / "settings.json"
-    path.write_text('{"voices": false}')
-    assert Settings.load(path).voices is False
+    path.write_text('{"voices": false, "laughs": "no"}')
+    s = Settings.load(path)
+    assert s.voices is False and s.laughs is True
 
 
 def test_bad_values_fall_back(tmp_path):

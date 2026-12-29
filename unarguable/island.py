@@ -93,7 +93,7 @@ class Island(QWidget):
         self.help: Help | None = None
         self.rows: list[Row] = []
         self.note = ""
-        self.paused = self.thinking = False
+        self.paused = self.thinking = self.laughed = False
         self.connected = False
         self._loud = {"you": 0.0, "them": 0.0}     # heard now
         self._shown = {"you": 0.0, "them": 0.0}    # drawn, following it smoothly
@@ -142,17 +142,25 @@ class Island(QWidget):
         self._wake()
         QTimer.singleShot(ms, lambda: self.note == text and self.collapse())
 
+    def show_laugh(self, count: int) -> None:
+        """They laughed at your line."""
+        self.show_note("They laughed" if count == 1 else f"They laughed, that's {count} so far", 3000)
+        self.laughed = True
+        self._throw(art.LAUGH)
+
     def set_thinking(self, on: bool) -> None:
         self.thinking = on
         self._wake()
 
     def set_mode(self, mode: str) -> None:
-        """Change the style, with confetti and a little squeeze of the pill."""
         self.mode = mode
+        self._throw(art.MODE_COLORS[mode])
+
+    def _throw(self, color: QColor) -> None:
+        """Confetti, and a little squeeze of the pill."""
         w, h = self._w.value, self._h.value
         self._thrown = self._thrown[-3:]   # someone clicking like mad
-        self._thrown.append((time.monotonic(), confetti.burst(QRectF((WIDTH - w) / 2, TOP, w, h),
-                                                              art.MODE_COLORS[mode])))
+        self._thrown.append((time.monotonic(), confetti.burst(QRectF((WIDTH - w) / 2, TOP, w, h), color)))
         self._w.speed += 420
         self._h.speed += 90
         self._wake()
@@ -173,7 +181,7 @@ class Island(QWidget):
         self._wake()
 
     def _clear(self) -> None:
-        self.help, self.note, self.rows, self.thinking = None, "", [], False
+        self.help, self.note, self.rows, self.thinking, self.laughed = None, "", [], False, False
         self._born = {"pill": time.monotonic()}
         self._sparks, self._lit_for = [], ""
         self._close.stop()
@@ -316,7 +324,10 @@ class Island(QWidget):
 
     def _draw_pill(self, p: QPainter, shape: QRectF, now: float) -> None:
         mid = shape.center().y()
-        art.mode_icon(p, QPointF(shape.left() + 20, mid), self.mode, alpha=0.35 if self.paused else 1)
+        if self.laughed:
+            art.laugh(p, QPointF(shape.left() + 20, mid))
+        else:
+            art.mode_icon(p, QPointF(shape.left() + 20, mid), self.mode, alpha=0.35 if self.paused else 1)
         if self.note:
             p.setFont(SMALL)
             p.setPen(WHITE)

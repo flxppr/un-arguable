@@ -171,14 +171,25 @@ def test_changing_the_style_throws_confetti_that_ends(qt):
     assert settled(island) and not island._thrown
 
 
+def test_a_laugh_shows_a_face_and_confetti_and_then_goes(qt):
+    island = Island(mode="calm")
+    island.show_help(SHORT)
+    island.show_laugh(3)
+    assert island.note == "They laughed, that's 3 so far" and island.laughed and not island.rows
+    assert art.LAUGH.name() in {piece.color.name() for piece in island._thrown[-1][1]}
+    island.show_note("Roast", 60_000)
+    assert not island.laughed
+
+
 def test_every_badge_and_icon_draws_something_different(qt):
     seen = set()
     for draw in ([lambda p, r=r: art.badge(p, QRectF(2, 2, 28, 28), r) for r in RATINGS.values()]
-                 + [lambda p, m=m: art.mode_icon(p, QRectF(0, 0, 32, 32).center(), m) for m in MODES]):
+                 + [lambda p, m=m: art.mode_icon(p, QRectF(0, 0, 32, 32).center(), m) for m in MODES]
+                 + [lambda p: art.laugh(p, QRectF(0, 0, 32, 32).center())]):
         image = QImage(32, 32, QImage.Format.Format_ARGB32)
         image.fill(0)
         p = QPainter(image)
         draw(p)
         p.end()
         seen.add(bytes(image.constBits()))
-    assert len(seen) == len(RATINGS) + len(MODES)
+    assert len(seen) == len(RATINGS) + len(MODES) + 1

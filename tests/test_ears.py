@@ -38,10 +38,8 @@ def test_it_works_without_the_extras(monkeypatch):
         raise OSError("no internet")
 
     monkeypatch.setattr(models, "ensure", ensure)
-    ears = Ears(Settings(), None)
-    assert ears._extra("voices", lambda: "voices") is None and asked == ["voices"]
-    ears.settings.voices = False         # turned off means not even downloaded
-    assert ears._extra("voices", lambda: "voices") is None and asked == ["voices"]
-    ears.settings.voices = True
+    ears = Ears(Settings(laughs=False), None)
+    assert ears._extra("voices", lambda: "voices") is None and ears._extra("laughs", lambda: "laughs") is None
+    assert asked == ["voices"]           # turned off means not even downloaded
     monkeypatch.setattr(models, "ensure", lambda name, tell=None: None)
     assert ears._extra("voices", lambda: "voices") == "voices"

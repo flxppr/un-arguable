@@ -11,8 +11,9 @@ from typing import Callable, Protocol
 from . import prompt
 from .claude import ClaudeError
 from .heat import HOT, WARM, asks, heat
+from .laughs import Landed, Laughs, same_line
 from .prompt import MODES, Help
-from .transcript import THEM, Line, Transcript
+from .transcript import THEM, YOU, Line, Transcript
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +25,7 @@ class Asker(Protocol):
 
 class Coach:
     """`on_event(kind, value)` gets: thinking, help (a Help, growing as it's written), quiet, error (text),
-    paused (bool), mode (name). It runs on the coach's thread or the caller's."""
+    paused (bool), mode (name), laugh (how many so far). It runs on the coach's thread or the caller's."""
 
     GAP = 6.0            # seconds between automatic questions in a debate
     WARM_GAP = 30.0      # and at least this long when it's only a maybe
@@ -32,15 +33,20 @@ class Coach:
     MAX_GAP = 60.0       # it backs off to this when the answers keep being "no debate"
     ENGAGED = 45.0       # after a real one, any follow-up counts for this long
     CONTEXT = 90.0       # seconds of conversation shown to Claude
+    SAID_WITHIN = 45.0   # seconds after a line is suggested in which saying it counts
 
     def __init__(self, claude: Asker, on_event: Callable[[str, object], None], mode: str = "facts",
-                 per_hour: int = 60, clock: Callable[[], float] = time.monotonic):
+                 per_hour: int = 60, clock: Callable[[], float] = time.monotonic, landed: Landed | None = None):
         self.claude, self.on_event, self.per_hour, self.clock = claude, on_event, per_hour, clock
         self.mode = mode
         self.paused = False
         self.transcript = Transcript()
         self.said: deque[str] = deque(maxlen=6)
+        self.landed = landed or Landed()
+        self.laughs: Laughs | None = None     # set once its model is there
         self.forget: list[Callable[[], None]] = [self.transcript.clear, self.said.clear]   # what pausing drops
+        self._offered: deque[tuple[str, str, float]] = deque(maxlen=12)   # lines, their style, and when
+        self._laughed: set[str] = set()
         self.gap = self.GAP
         self._last_auto = self._last_debate = float("-inf")
         self._autos: deque[float] = deque()
@@ -64,6 +70,12 @@ class Coach:
         if self.paused:
             return
         line = self.transcript.add(who, text, self.clock(), voice)
+        if line and who == YOU and self.laughs:
+            now = self.clock()
+            its = next((o for o, _, at in reversed(self._offered)
+                        if now - at <= self.SAID_WITHIN and same_line(text, o)), None)
+            if its:
+                self.laughs.after(its, seconds)
         if line and who == THEM and self.should_ask(line.text):   # they made a point; never while you talk
             self._request("auto")
 
@@ -97,6 +109,7 @@ class Coach:
         self.paused = not self.paused
         for forget in self.forget:
             forget()
+        self._offered.clear()
         self.on_event("paused", self.paused)
 
     def next_mode(self) -> None:
@@ -106,6 +119,14 @@ class Coach:
     def set_mode(self, mode: str) -> None:
         self.mode = mode
         self.on_event("mode", mode)
+
+    def laugh(self, line: str) -> None:
+        """They laughed at a line of its that you said. Remember it, so the next ones can be like it."""
+        if line in self._laughed:
+            return
+        self._laughed.add(line)
+        self.landed.add(line, next((style for o, style, _ in reversed(self._offered) if o == line), self.mode))
+        self.on_event("laugh", len(self._laughed))
 
     # what goes out ------------------------------------------------------------------
     def _context(self) -> list[Line]:
@@ -156,7 +177,8 @@ class Coach:
                 shown.append(help_)
                 self.on_event("help", help_)
 
-        answer = self.claude.ask(prompt.build(lines, self.mode, list(self.said), asked), growing)
+        mode = self.mode
+        answer = self.claude.ask(prompt.build(lines, mode, list(self.said), asked, self.landed.best(mode)), growing)
         if self.paused:
             return
         help_ = prompt.read(answer)
@@ -167,6 +189,7 @@ class Coach:
         else:
             self.gap, self._last_debate = self.GAP, self.clock()
             self.said.extend(reply.text for reply in help_.replies)
+            self._offered.extend((reply.text, mode, self.clock()) for reply in help_.replies)
             if not shown or shown[-1] != help_:
                 self.on_event("help", help_)
         self.claude.warm()

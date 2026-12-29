@@ -23,6 +23,7 @@ class Settings:
     per_hour: int = 60        # automatic questions an hour; the help key always works
     seconds: float = 14       # how long a suggestion stays up
     voices: bool = True       # tell the others apart by their voice
+    laughs: bool = True       # hear whether they laugh at your line, and learn from it
     key_help: str = "ctrl+alt+h"
     key_pause: str = "ctrl+alt+p"
     key_mode: str = "ctrl+alt+m"

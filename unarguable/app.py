@@ -18,6 +18,7 @@ from .claude import Claude, ClaudeError
 from .coach import Coach
 from .hotkeys import Hotkeys
 from .island import Island
+from .laughs import LaughEar, Laughs
 from .prompt import MODES, SYSTEM
 from .settings import Settings
 from .transcript import THEM, YOU
@@ -47,14 +48,21 @@ class Ears:
                 models.ensure(name, tell=self.tell)
         recognize = Recognizer()
         voices = self._extra("voices", lambda: Voices(VoicePrint()))
-        if voices:
-            self.coach.forget.append(voices.forget)
+        laughs = self._extra("laughs", lambda: Laughs(LaughEar(), self.coach.laugh).start())
+        self.coach.laughs = laughs
+        self.coach.forget += [extra.forget for extra in (voices, laughs) if extra]
 
         def add(who, make, exe=""):
             listener = Listener(recognize, lambda text, voice, seconds: self._heard(who, text, voice, seconds),
                                 (lambda seg: voices.who(exe, seg)) if voices and exe else None)
-            source = make(lambda block: None if self.coach.paused else listener.feed(block))
-            self.sources.append((who, source.start(), listener))
+
+            def feed(block):
+                if not self.coach.paused:
+                    listener.feed(block)
+                    if laughs and exe:
+                        laughs.feed(exe, block)
+
+            self.sources.append((who, make(feed).start(), listener))
 
         add(YOU, lambda feed: Mic(feed, self.settings.mic))
         for exe in self.settings.apps:
@@ -136,6 +144,8 @@ class Window(QObject):
             island.show_note(value)
         elif kind == "progress":
             island.show_note(value, 120_000)   # until the next one
+        elif kind == "laugh":
+            island.show_laugh(value)
         elif kind == "paused":
             island.set_paused(value)
             self.pause_action.setChecked(value)

@@ -39,6 +39,12 @@ def run(report: Path, ask: bool = False) -> int:
         hum = np.sin(np.arange(48000) * 0.05).astype(np.float32) * 0.1
         return f"a hum is {Voices(VoicePrint()).who('test', hum)!r}"
 
+    def laughs():
+        import numpy as np
+
+        from .laughs import LaughEar
+        return f"silence is {LaughEar()(np.zeros(32000, np.float32)):.3f}"
+
     def audio():
         from . import procloop  # noqa: F401
         import soundcard as sc
@@ -75,7 +81,7 @@ def run(report: Path, ask: bool = False) -> int:
             c.close()
 
     check("window", window)
-    for name, fn in (("audio", audio), ("speech", speech), ("voices", voices), ("shortcut", start_menu), ("claude", claude)):
+    for name, fn in (("audio", audio), ("speech", speech), ("voices", voices), ("laughs", laughs), ("shortcut", start_menu), ("claude", claude)):
         # off the window's thread, as in the app: Qt and the audio library each want COM their own way
         thread = threading.Thread(target=check, args=(name, fn))
         thread.start()

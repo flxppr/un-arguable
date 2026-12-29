@@ -116,11 +116,15 @@ def speaker(line: Line) -> str:
     return "YOU" if line.who == YOU else f"THEM {line.voice}".rstrip()
 
 
-def build(lines: list[Line], mode: str = "facts", said: list[str] = (), asked: bool = False) -> str:
+def build(lines: list[Line], mode: str = "facts", said: list[str] = (), asked: bool = False,
+          landed: list[str] = ()) -> str:
     """The message for one moment of the conversation."""
     out = [f"Style: {MODES[mode]}"]
     if said:
         out.append("Already suggested, don't repeat: " + " | ".join(said))
+    if landed:
+        out.append("These got YOU real laughs before. Go for the same kind of humor, never the same joke: "
+                   + " | ".join(landed))
     if asked:
         out.append("YOU pressed the help button, so don't SKIP: give the best next lines for this conversation.")
     out.append("Transcript, newest last:")

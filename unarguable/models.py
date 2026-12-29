@@ -23,6 +23,8 @@ PARAKEET = ("https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6
             "47ae16ffe8296c615b38407145d645adf5f9e8c0/")
 VOICES = ("https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/"
           "7829dca2f727a909e19d85983779c16db91a8f98/")
+LAUGHS = ("https://huggingface.co/k2-fsa/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19/resolve/"
+          "efe3a5cfad74e56598d855d055006903adc00e38/")
 MODELS = {   # name -> (what it becomes, where it's from, {file: (bytes, SHA-256)})
     "vad": ("silero_vad.onnx", SILERO, {
         "silero_vad.onnx": (643_854, "9e2449e1087496d8d4caba907f23e0bd3f78d91fa552479bb9c23ac09cbb1fd6"),
@@ -37,8 +39,12 @@ MODELS = {   # name -> (what it becomes, where it's from, {file: (bytes, SHA-256
         "wespeaker_en_voxceleb_resnet34_LM.onnx":
             (26_530_589, "ce2c5db3fb2c438f1d58de35577c951bc27ea0d41ef74968de4a480a1a59e39b"),
     }),
+    "laughs": ("ced-tiny", LAUGHS, {
+        "model.int8.onnx": (6_133_417, "73aa22e783115f6a4ae169b36089907e07d0fd44795595eddea9c1bfc74cc945"),
+        "class_labels_indices.csv": (14_675, "cdd1049833c4b86127c2773ac0d14a2754b6a6d0d1798002ed5c66e699708429"),
+    }),
 }
-EXTRA = {"voices": "voice"}   # it still works without this one, and it can be turned off
+EXTRA = {"voices": "voice", "laughs": "laughter"}   # it still works without these, and they can be turned off
 
 
 def present(root: Path | None = None) -> bool:
