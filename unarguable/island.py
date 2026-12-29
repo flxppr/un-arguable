@@ -9,6 +9,7 @@ by a second, invisible window exactly its size, so nothing around it is blocked.
 from __future__ import annotations
 
 import ctypes
+import re
 import sys
 import time
 from dataclasses import dataclass
@@ -135,9 +136,9 @@ class Island(QWidget):
         self._w.speed += 260                              # and a little jump
 
     def show_note(self, text: str, ms: int = 2500) -> None:
-        """One short line: a mode change or a problem."""
+        """A mode change or a problem, usually one short line."""
         self._clear()
-        self.note = text
+        self.note = text = re.sub(r"\S{30}", "\\g<0>\u200b", text)   # long paths may break too, at something invisible
         self._wake()
         QTimer.singleShot(ms, lambda: self.note == text and self.collapse())
 

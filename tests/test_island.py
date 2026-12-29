@@ -133,6 +133,7 @@ def test_a_long_note_is_never_cut_off(qt):
     (wide, tall), end = picture(words + "the end")
     assert wide == OPEN_WIDTH and tall > 36
     assert end != picture(words + "t")[1]     # its last words can be seen
+    assert picture("x" * 198 + "yy")[1] != picture("x" * 198)[1]   # also without a space to break at, as in a path
     assert picture("Calm")[0][1] == 36        # a short one looks like it always did
 
 
