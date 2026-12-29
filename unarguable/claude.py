@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import queue
+import re
 import shutil
 import subprocess
 import threading
@@ -25,6 +26,17 @@ NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 class ClaudeError(RuntimeError):
     """Something the user has to know about; the message is shown as it is."""
+
+
+SIGNED_OUT = re.compile(r"failed to authenticate|not logged in|please run /login|(sign|log) in again", re.I)
+
+
+def reason(error: str) -> str:
+    """Claude Code's error the way the island shows it. A sign-in ends after a while, and then what counts is
+    how to get back in."""
+    if SIGNED_OUT.search(error):
+        return "Claude signed you out. Run: claude auth login"
+    return error[:200] or "Claude couldn't answer"
 
 
 def find() -> Path | None:
@@ -113,7 +125,8 @@ class Claude:
                     elif event.get("type") == "result":
                         self._used += 1
                         if event.get("is_error"):
-                            raise ClaudeError(str(event.get("result") or "Claude couldn't answer")[:200])
+                            self._kill()   # start over next time, so a new sign-in counts right away
+                            raise ClaudeError(reason(str(event.get("result") or "")))
                         return event.get("result") or answer
             except queue.Empty:
                 self._kill()   # a late answer must not land in the next question

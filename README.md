@@ -85,7 +85,7 @@ To remove it, delete that folder, the Start menu shortcut and `%USERPROFILE%\.un
 ## What you need
 
 - Windows 10 (2004) or 11
-- [Claude Code](https://code.claude.com/docs/en/setup), signed in with your own Claude plan. There's no API key. Un-arguable runs your copy of `claude`, never sees your sign-in, and its questions count toward your plan's usage limits.
+- [Claude Code](https://code.claude.com/docs/en/setup), signed in with your own Claude plan. There's no API key. Un-arguable runs your copy of `claude`, never sees your sign-in, and its questions count toward your plan's usage limits. Sign-ins end after a while. When yours does, the island tells you: run `claude auth login` in a terminal, and Un-arguable carries on without a restart.
 - About 700 MB of disk space for the speech model, which downloads once (670 MB)
 
 ## Run it from the source
