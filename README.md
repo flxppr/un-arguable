@@ -7,6 +7,7 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 ## What it does
 
 - **Hears both sides separately.** Your microphone is *you*; Discord and the game are *them*. It captures those programs only, so music and videos stay out.
+- **[Knows who's talking](#whos-talking).** It tells the others apart by their voice, so it answers the right person and notices when somebody contradicts themselves.
 - **Stays quiet until there's a debate.** Simple rules on this PC look for one, and Claude only gets asked when there might be.
 - **Rates what was just said, like a chess review.** They claimed something false? That's a Mistake, or a Blunder if it's really bad. You get rated too.
 - **Gives you up to three comebacks, best first**, each with its own rating, and a fact if there's a solid one.
@@ -16,6 +17,7 @@ It listens to your voice chat while you play. When a debate starts, a small blac
 - **Five styles:** facts, calm, roast, larp and troll.
 - **[Larp mode](#larp-mode)** keeps you in a conversation about something you know nothing about.
 - **[Troll mode](#troll-mode)** stops trying to win and messes with them instead.
+- **[Has a laugh meter](#laugh-meter).** Say one of its lines and it listens for a laugh. What gets one shapes the next lines.
 - **Never gets in the way.** It never takes focus from the game, and only the small closed pill can be clicked. Clicks go through it when it's open.
 
 ![A Brilliant comeback, with sparkles](docs/brilliant.png)
@@ -74,19 +76,38 @@ It doesn't wait for a debate. A brag, an excuse or an accusation is enough. Outs
 - **It's told to stay friendly.** Nothing about race, religion, gender, sexuality, disability, looks, family or private life, and no threats.
 - **It stops when it's not funny.** If someone sounds truly hurt, it's told to be kind instead.
 
+## Who's talking
+
+Everyone in the call used to be one big *them*. Now each voice gets a letter that only Claude sees, and that changes what it can do:
+
+| What was said | What it does with it |
+|---|---|
+| **A:** I never blame lag, only bad players blame lag<br>**A, later:** that was so much lag, I shot him first | "Nah I believe you, only bad players blame lag." |
+| **A:** I never blame lag, only bad players blame lag<br>**B, later:** that was so much lag, I shot him first | Nothing. Those are two people, so nobody contradicted themselves. |
+
+It's a guess, and Claude is told so. I tested it with recorded voice actors, compressed like a call, half of them under gunfire. With up to six people nearly every letter was right. In a full lobby about 1 in 8 wasn't. Lines under two seconds often get no letter at all.
+
+## Laugh meter
+
+![They laughed: a laughing face and confetti](docs/laugh.png)
+
+When you say one of its lines, it listens to the others for six seconds. If they laugh, the island celebrates and the line is remembered. From then on Claude sees a few of the lines that worked for you in that style, so the next ones go in the same direction.
+
+You don't have to say the line word for word. A laugh that was already going on before you spoke doesn't count. In testing it caught about 19 in 20 laughs, and 1 in 80 times it heard one that wasn't there. Discord's noise suppression may swallow some laughs; I couldn't test that.
+
 ## Download
 
 Get `un-arguable-windows.zip` from the [latest release](https://github.com/flxppr/un-arguable/releases/latest), unzip it anywhere, keep the folder together, and double-click `un-arguable.exe`. The first start adds it to your Start menu, so put the folder where you want it to stay. Install [Claude Code](https://code.claude.com/docs/en/setup) and sign in first.
 
 The .exe isn't signed, so Windows may warn that it doesn't know the publisher. If you'd rather not trust it, run it from the source below; it's the same program.
 
-To remove it, delete that folder, the Start menu shortcut and `%USERPROFILE%\.un-arguable`, which holds the speech model and your settings.
+To remove it, delete that folder, the Start menu shortcut and `%USERPROFILE%\.un-arguable`, which holds the speech model, your settings and the lines that got a laugh.
 
 ## What you need
 
 - Windows 10 (2004) or 11
 - [Claude Code](https://code.claude.com/docs/en/setup), signed in with your own Claude plan. There's no API key. Un-arguable runs your copy of `claude`, never sees your sign-in, and its questions count toward your plan's usage limits. Sign-ins end after a while. When yours does, the island tells you: run `claude auth login` in a terminal, and Un-arguable carries on without a restart.
-- About 700 MB of disk space for the speech model, which downloads once (670 MB)
+- About 750 MB of disk space for the models it listens with, which download once (700 MB)
 
 ## Run it from the source
 
@@ -141,6 +162,8 @@ If something goes wrong, look in `%USERPROFILE%\.un-arguable\un-arguable.log`. I
   "model": "haiku",
   "per_hour": 30,
   "seconds": 20,
+  "voices": true,
+  "laughs": true,
   "key_help": "ctrl+alt+h"
 }
 ```
@@ -148,19 +171,22 @@ If something goes wrong, look in `%USERPROFILE%\.un-arguable\un-arguable.log`. I
 - `apps` is who counts as *them*. Programs that aren't running join in when they start. `--app NAME.exe` adds one for a single run.
 - `model` is `sonnet` by default; `haiku` uses less of your plan.
 - `per_hour` limits automatic questions. The help key always works.
+- `voices` and `laughs` turn telling people apart and the laugh meter on or off.
 - `key_pause` and `key_mode` change the other two keys.
 
 ## Privacy
 
 - Speech becomes text on your PC. Audio is never saved or sent.
-- The last three minutes of text are kept in memory and never written to disk. When it asks for help, up to 90 seconds of that text goes to Claude.
-- It writes down what other people say. Some places require you to tell them, so tell them.
+- The last three minutes of text are kept in memory and never written to disk. When it asks for help, up to 90 seconds of that text goes to Claude, plus what the person who spoke last said earlier in those three minutes.
+- A voice gets a letter, not a name. What it sounds like is kept in memory as 256 numbers, and that's gone when you pause or quit.
+- The only lines it saves are its own: the ones that got a laugh, in `landed.json` next to your settings.
+- It writes down what other people say and tells their voices apart. Some places require you to tell them, so tell them.
 
 ## Limits
 
 - It shows over windowed and borderless games. Exclusive fullscreen will probably hide it.
 - It doesn't touch the game: no injection, no reading its memory. No promises about what each anti-cheat thinks of an overlay.
-- Everyone who isn't you is one *them*, even with five people in the call.
+- When people talk over each other it can't tell who's who, and in a full lobby some letters are wrong.
 - Game sound is mixed with in-game voices, so Discord is transcribed better than in-game chat.
 - It's made for English. It answers in English whatever it hears, and only opens by itself for English arguments.
 - Claude can be wrong. Don't bet money on a FACT. If it makes a bad call, [tell me about it](https://github.com/flxppr/un-arguable/issues/new?template=bad-call.yml).
@@ -176,6 +202,6 @@ The tests need no Claude, microphone or speech model, and run on GitHub for ever
 
 ## Credits and license
 
-[GPL-3.0](LICENSE). The audio capture, resampling and hotkey code comes from [vrchat-agent](https://github.com/flxppr/vrchat-agent), and parts of that from [gmod-agent](https://github.com/360900/gmod-agent). Speech to text is NVIDIA's Parakeet TDT 0.6B v3 and Silero VAD, through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). What makes a line sound like a bot is adapted from [Humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT).
+[GPL-3.0](LICENSE). The audio capture, resampling and hotkey code comes from [vrchat-agent](https://github.com/flxppr/vrchat-agent), and parts of that from [gmod-agent](https://github.com/360900/gmod-agent). Speech to text is NVIDIA's Parakeet TDT 0.6B v3 and Silero VAD, voices are told apart by [WeSpeaker](https://github.com/wenet-e2e/wespeaker)'s ResNet34, and laughter is heard by [CED-tiny](https://github.com/RicherMans/CED), all through [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). What makes a line sound like a bot is adapted from [Humanizer](https://github.com/blader/humanizer) by Siqi Chen (MIT).
 
 Un-arguable isn't made or endorsed by Anthropic.

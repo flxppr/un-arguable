@@ -41,7 +41,12 @@ The full license texts of the Python packages are in the "licenses" folder.
   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
   SOFTWARE.
 
-The speech models aren't included. The first start downloads them: Parakeet TDT
-0.6B v3 by NVIDIA (CC-BY-4.0), converted for sherpa-onnx, from
-https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8,
-and Silero VAD (MIT) from https://github.com/k2-fsa/sherpa-onnx/releases.
+The models it listens with aren't included. The first start downloads them, all
+converted for sherpa-onnx:
+- Parakeet TDT 0.6B v3 by NVIDIA (CC-BY-4.0), from
+  https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+- Silero VAD (MIT), from https://github.com/k2-fsa/sherpa-onnx/releases
+- ResNet34-LM trained on VoxCeleb, by WeSpeaker (CC-BY-4.0), from
+  https://huggingface.co/csukuangfj/speaker-embedding-models
+- CED-tiny by Xiaomi (Apache-2.0), from
+  https://huggingface.co/k2-fsa/sherpa-onnx-ced-tiny-audio-tagging-2024-04-19
